@@ -181,3 +181,20 @@ html.tour-active .tour-floating-card{
   overscroll-behavior:contain!important;
   touch-action:pan-y!important;
 }
+
+/* Strict tutorial modal input and scroll lock. */
+html.tour-active,
+html.tour-active body{
+  overflow:hidden!important;
+  overscroll-behavior:none!important;
+  touch-action:none!important;
+}
+html.tour-active body{
+  position:fixed!important;
+  width:100%!important;
+}
+html.tour-active .tour-floating-card{
+  pointer-events:auto!important;
+  overscroll-behavior:contain!important;
+  touch-action:pan-y!important;
+}
