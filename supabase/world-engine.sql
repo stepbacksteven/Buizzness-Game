@@ -302,6 +302,7 @@ begin
         season_revenue = 0,
         season_expenses = 0,
         season_profit = 0,
+        taxes_paid = 0,
         company_value = 250000,
         market_share = 0.1,
         satisfaction = 75,
@@ -353,7 +354,7 @@ begin
     return;
   end if;
 
-  with economics as (
+  with base_economics as (
     select
       c.id,
       (58000
@@ -379,19 +380,26 @@ begin
           * greatest(0.65, least(1.5, 0.65 + c.employee_count / 14.0))
         ) * coalesce(avg(p.unit_cost / greatest(p.selling_price,1)),0.35)
         + c.loan_balance * 0.012
-      )::numeric as month_expenses
+      )::numeric as pre_tax_expenses
     from public.player_companies c
     left join public.company_products p on p.company_id = c.id
     group by c.id
+  ),
+  economics as (
+    select id, month_revenue, pre_tax_expenses,
+      greatest(0, month_revenue - pre_tax_expenses) * 0.12 as month_tax,
+      pre_tax_expenses + greatest(0, month_revenue - pre_tax_expenses) * 0.12 as month_expenses
+    from base_economics
   )
   update public.player_companies c
   set cash_balance = greatest(-999999999, c.cash_balance + ((e.month_revenue - e.month_expenses) * v_elapsed / v_month_seconds)),
       season_revenue = c.season_revenue + (e.month_revenue * v_elapsed / v_month_seconds),
       season_expenses = c.season_expenses + (e.month_expenses * v_elapsed / v_month_seconds),
       season_profit = c.season_profit + ((e.month_revenue - e.month_expenses) * v_elapsed / v_month_seconds),
+      taxes_paid = c.taxes_paid + (e.month_tax * v_elapsed / v_month_seconds),
       company_value = greatest(0, c.cash_balance + ((e.month_revenue - e.month_expenses) * v_elapsed / v_month_seconds) + greatest(0,e.month_revenue-e.month_expenses)*5 + c.research_level*6500),
-      market_share = greatest(0.1, least(35, c.market_share + case when e.month_revenue > e.month_expenses then 0.000015 else -0.00001 end * v_elapsed)),
-      satisfaction = greatest(25, least(99, c.satisfaction + round(case when e.month_revenue > e.month_expenses then 0.0001 else -0.00012 end * v_elapsed)::integer)),
+      market_share = greatest(0.1, least(35, c.market_share + case when e.month_revenue > e.month_expenses then 0.000000008 else -0.000000006 end * v_elapsed)),
+      satisfaction = greatest(25, least(99, c.satisfaction + round(case when e.month_revenue > e.month_expenses then 0.0000005 else -0.00000065 end * v_elapsed)::integer)),
       updated_at = v_now
   from economics e
   where c.id = e.id;
@@ -423,12 +431,12 @@ begin
   )
   update public.ai_competitors a
   set season_revenue = a.season_revenue + (e.month_revenue * v_elapsed / v_month_seconds),
-      season_expenses = a.season_expenses + ((e.month_revenue * e.cost_ratio + 5*4200 + 3000) * v_elapsed / v_month_seconds),
-      season_profit = a.season_profit + ((e.month_revenue * (1-e.cost_ratio) - 5*4200 - 3000) * v_elapsed / v_month_seconds),
-      cash_balance = a.cash_balance + ((e.month_revenue * (1-e.cost_ratio) - 5*4200 - 3000) * v_elapsed / v_month_seconds),
-      company_value = greatest(0, a.cash_balance + ((e.month_revenue * (1-e.cost_ratio) - 5*4200 - 3000) * v_elapsed / v_month_seconds) + greatest(0,e.month_revenue*(1-e.cost_ratio)-5*4200-3000)*5),
-      market_share = greatest(0.1, least(30, a.market_share + (case when e.cost_ratio < 0.82 then 0.00001 else -0.000008 end)*v_elapsed)),
-      satisfaction = greatest(25, least(99, a.satisfaction + round(case when e.cost_ratio < 0.82 then 0.00008 else -0.0001 end*v_elapsed)::integer))
+      season_expenses = a.season_expenses + ((e.month_revenue * e.cost_ratio + 21000 + greatest(0,e.month_revenue*(1-e.cost_ratio)-21000)*0.12) * v_elapsed / v_month_seconds),
+      season_profit = a.season_profit + ((e.month_revenue * (1-e.cost_ratio) - 21000 - greatest(0,e.month_revenue*(1-e.cost_ratio)-21000)*0.12) * v_elapsed / v_month_seconds),
+      cash_balance = a.cash_balance + ((e.month_revenue * (1-e.cost_ratio) - 21000 - greatest(0,e.month_revenue*(1-e.cost_ratio)-21000)*0.12) * v_elapsed / v_month_seconds),
+      company_value = greatest(0, a.cash_balance + ((e.month_revenue * (1-e.cost_ratio) - 21000 - greatest(0,e.month_revenue*(1-e.cost_ratio)-21000)*0.12) * v_elapsed / v_month_seconds) + greatest(0,e.month_revenue*(1-e.cost_ratio)-21000)*5),
+      market_share = greatest(0.1, least(30, a.market_share + (case when e.cost_ratio < 0.82 then 0.000000008 else -0.000000006 end)*v_elapsed)),
+      satisfaction = greatest(25, least(99, a.satisfaction + round(case when e.cost_ratio < 0.82 then 0.0000005 else -0.00000065 end*v_elapsed)::integer))
   from ai_economics e
   where a.id=e.id;
 
