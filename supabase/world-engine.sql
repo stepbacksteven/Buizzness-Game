@@ -482,6 +482,47 @@ begin
   from ai_economics e
   where a.id=e.id;
 
+  -- Calculate each company's share from its sales in the common market.
+  with sales as (
+    select id, season_revenue as sales, 'player'::text as company_type
+    from public.player_companies
+    union all
+    select id, season_revenue as sales, 'ai'::text as company_type
+    from public.ai_competitors
+  ),
+  market_total as (
+    select greatest(1, sum(sales)) as total_sales from sales
+  ),
+  shares as (
+    select sales.id, sales.company_type,
+      round((100 * sales.sales / market_total.total_sales)::numeric, 3) as share
+    from sales cross join market_total
+  )
+  update public.player_companies p
+  set market_share = shares.share
+  from shares
+  where shares.company_type = 'player' and p.id = shares.id;
+
+  with sales as (
+    select id, season_revenue as sales, 'player'::text as company_type
+    from public.player_companies
+    union all
+    select id, season_revenue as sales, 'ai'::text as company_type
+    from public.ai_competitors
+  ),
+  market_total as (
+    select greatest(1, sum(sales)) as total_sales from sales
+  ),
+  shares as (
+    select sales.id, sales.company_type,
+      round((100 * sales.sales / market_total.total_sales)::numeric, 3) as share
+    from sales cross join market_total
+  )
+  update public.ai_competitors a
+  set market_share = shares.share
+  from shares
+  where shares.company_type = 'ai' and a.id = shares.id;
+
   insert into public.leaderboard_entries
     (owner_id, company_name, industry, season_key, overall_score, company_value, season_profit, market_share, updated_at)
   select
