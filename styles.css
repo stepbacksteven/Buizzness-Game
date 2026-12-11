@@ -165,3 +165,19 @@ body{min-height:100vh;overflow-x:hidden;overflow-y:auto}
   .tour-floating-card{width:calc(100vw - 20px)!important;max-height:40vh!important;padding:16px!important}
   .tour-floating-card h2{font-size:19px}
 }
+
+
+/* Freeze the page while the guide is active. The guide card remains independently scrollable. */
+html.tour-active,
+html.tour-active body{
+  overflow:hidden!important;
+  overscroll-behavior:none!important;
+}
+html.tour-active .main-nav{
+  overflow:hidden!important;
+}
+html.tour-active .tour-floating-card{
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  touch-action:pan-y!important;
+}
