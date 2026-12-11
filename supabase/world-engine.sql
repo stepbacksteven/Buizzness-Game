@@ -38,6 +38,8 @@ begin
   new.employee_count := 5;
   new.location_count := 1;
   new.marketing_budget := 5000;
+  new.monthly_salary := 4200;
+  new.monthly_rent := 3000;
   new.product_price := 49;
   new.research_level := 0;
   new.loan_balance := 0;
@@ -150,6 +152,30 @@ begin
     set marketing_budget = v_amount, updated_at = now()
     where id = v_company.id;
 
+  elsif p_action = 'update_salary' then
+    v_amount := (p_payload->>'salary')::numeric;
+    if v_amount < 1000 or v_amount > 50000 then
+      raise exception 'Monthly salary must be between $1,000 and $50,000.';
+    end if;
+    update public.player_companies
+    set monthly_salary = v_amount, updated_at = now()
+    where id = v_company.id;
+    update public.company_staff
+    set monthly_salary = v_amount
+    where company_id = v_company.id;
+
+  elsif p_action = 'update_rent' then
+    v_amount := (p_payload->>'rent')::numeric;
+    if v_amount < 500 or v_amount > 100000 then
+      raise exception 'Monthly rent per location must be between $500 and $100,000.';
+    end if;
+    update public.player_companies
+    set monthly_rent = v_amount, updated_at = now()
+    where id = v_company.id;
+    update public.company_locations
+    set monthly_rent = v_amount
+    where company_id = v_company.id;
+
   elsif p_action = 'hire_employee' then
     if v_company.employee_count >= 500 then
       raise exception 'Your business has reached the employee limit.';
@@ -243,7 +269,7 @@ begin
         updated_at = now()
     where id = v_company.id;
     insert into public.company_locations(company_id, location_name, monthly_rent)
-    values (v_company.id, 'Location ' || (v_company.location_count + 1)::text, 3000);
+    values (v_company.id, 'Location ' || (v_company.location_count + 1)::text, v_company.monthly_rent);
 
   elsif p_action = 'add_product' then
     v_name := coalesce(nullif(trim(p_payload->>'productName'), ''), 'New product');
@@ -255,6 +281,16 @@ begin
     if (select count(*) from public.company_products where company_id = v_company.id) >= 25 then
       raise exception 'Your business has reached the product limit.';
     end if;
+    v_charge := 250 * v_cost;
+    if v_company.cash_balance < v_charge then
+      raise exception 'There is not enough cash to prepare the first product inventory batch.';
+    end if;
+    update public.player_companies
+    set cash_balance = cash_balance - v_charge,
+        season_expenses = season_expenses + v_charge,
+        season_profit = season_profit - v_charge,
+        updated_at = now()
+    where id = v_company.id;
     insert into public.company_products
       (company_id, product_name, selling_price, unit_cost, inventory_units, quality, is_primary)
     values (v_company.id, left(v_name,48), v_price, v_cost, 250, 50, false);
@@ -309,11 +345,17 @@ begin
         employee_count = 5,
         location_count = 1,
         marketing_budget = 5000,
+        monthly_salary = 4200,
+        monthly_rent = 3000,
         product_price = 49,
         research_level = 0,
         loan_balance = 0,
         season_key = v_season,
         updated_at = v_now;
+
+    delete from public.company_products p
+    using public.player_companies c
+    where p.company_id = c.id and p.is_primary = false;
 
     update public.company_products
     set product_name = 'Core product',
@@ -367,8 +409,8 @@ begin
         * greatest(0.65, least(1.5, 0.65 + c.employee_count / 14.0))
       )::numeric as month_revenue,
       (
-        c.employee_count * 4200
-        + c.location_count * 3000
+        c.employee_count * c.monthly_salary
+        + c.location_count * c.monthly_rent
         + c.marketing_budget
         + (58000
           * greatest(0.45, least(1.25, 1.25 - coalesce(avg(p.selling_price),49) / 80))
