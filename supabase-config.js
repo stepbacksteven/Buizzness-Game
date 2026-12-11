@@ -1,6 +1,6 @@
-// Buizzness connection settings. Fill these in after creating a dedicated Supabase project.
-// Use the publishable key only. Never place a service_role or secret key in browser code.
+// Buizzness Supabase project configuration.
+// This is a publishable browser key. Never place a service_role or secret key here.
 window.BUIZZNESS_SUPABASE = {
-  url: "",
-  publishableKey: ""
+  url: "https://hcnffscanzgtpoiixyev.supabase.co",
+  publishableKey: "sb_publishable_Hpw9e7dAd9zicS-HLYMj0A_lGnY9B1e"
 };
