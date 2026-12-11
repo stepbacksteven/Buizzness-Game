@@ -23,10 +23,12 @@ The local demo saves progress in your browser. It is separate from the shared on
 - Simulated 12% tax on positive operating income.
 - AI competitor information and a local demo leaderboard.
 - Calendar-month season reset in the local demo.
+- Founder missions, company levels, and experience points.
+- A ten-step interactive tutorial that players can pause and resume.
 
 ## Dedicated Supabase setup
 
-The online backend files are prepared, but they have not been applied to a Supabase project. Keep Buizzness separate from the existing MarketSim project.
+The online backend files are prepared, but they have not been applied to a dedicated Buizzness project. The currently visible Supabase project already contains MarketSim migrations, so it has been left untouched.
 
 1. Create a dedicated Supabase project for Buizzness.
 2. Add its project URL and publishable key to supabase-config.js. Never put a secret or service-role key in browser code.
