@@ -28,18 +28,16 @@ The local demo saves progress in your browser. It is separate from the shared on
 
 ## Dedicated Supabase setup
 
-The online backend files are prepared, but they have not been applied to a dedicated Buizzness project. The currently visible Supabase project already contains MarketSim migrations, so it has been left untouched.
+The dedicated Buizzness Supabase project is connected. Its project URL and publishable key are configured in supabase-config.js. The MarketSim project remains untouched.
 
-1. Create a dedicated Supabase project for Buizzness.
-2. Add its project URL and publishable key to supabase-config.js. Never put a secret or service-role key in browser code.
-3. Run supabase/schema.sql in the project's SQL Editor.
-4. Run supabase/world-engine.sql after the first file succeeds.
-5. In Project Settings -> Data API, expose the public tables used by the app. Keep the private schema unexposed.
-6. Configure email authentication and the site's allowed redirect URLs.
+1. The Buizzness project has been created and connected.
+2. supabase/schema.sql and supabase/world-engine.sql have both been applied as migrations.
+3. The Postgres Cron job buizzness-world-tick is active and scheduled to run every minute.
+4. Configure email authentication and the site's allowed redirect URLs in Supabase before inviting players.
 
 The schema applies row-level security. Financial values are not directly writable from browser clients. The world engine validates player decisions, processes the simulation while users are offline, updates AI competitors and the leaderboard, and resets the season at the start of each calendar month.
 
-The online version still needs to be connected to a dedicated project and tested before it can be considered live. The local demo does not sync accounts or leaderboard scores.
+The online backend is installed and the browser app is configured to use it. Complete end-to-end testing of account creation, company creation, decisions, background simulation, and leaderboard updates before treating the online release as production-ready. The local demo remains separate and does not sync accounts or leaderboard scores.
 
 ## Design decisions
 
