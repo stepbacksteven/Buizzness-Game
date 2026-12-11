@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111c2c">
+<title>Buizzness | Business Strategy Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+</head>
+<body>
+<div id="welcome" class="welcome">
+  <div class="welcome-card">
+    <div class="brand-mark big">B</div>
+    <div class="eyebrow">BUSINESS STRATEGY SIMULATOR</div>
+    <h1>Build a company.<br><span>Outperform the market.</span></h1>
+    <p class="welcome-copy">Start with the same capital as every other business. Set your strategy, manage your operation, and compete against a market full of AI-run companies.</p>
+    <div class="auth-panel">
+      <label>Email address<input id="email" type="email" placeholder="you@example.com"></label>
+      <label>Password<input id="password" type="password" placeholder="At least 8 characters"></label>
+      <div class="auth-actions"><button class="button primary" id="signIn">Sign in</button><button class="button secondary" id="signUp">Create account</button></div>
+      <p id="authMessage" class="small muted">Online accounts require a Buizzness Supabase project. You can try the local prototype below.</p>
+    </div>
+    <div class="or"><span>OR</span></div>
+    <button class="button dark full" id="demo">Start local demo <span>→</span></button>
+    <p class="small muted demo-note">Demo progress saves in this browser. It is separate from the shared online world.</p>
+  </div>
+  <div class="welcome-footer">BUIZZNESS <span>•</span> BUILD YOUR BUSINESS</div>
+</div>
+
+<div id="setup" class="setup-screen hidden">
+  <div class="setup-card">
+    <div class="eyebrow">NEW COMPANY</div><h1>Start your business</h1>
+    <p class="muted">Every company begins with $250,000 in starting capital.</p>
+    <form id="companyForm">
+      <label>Company name<input id="companyName" required maxlength="32" placeholder="e.g. Northline Group"></label>
+      <label>Industry<input id="industry" required maxlength="36" placeholder="Any industry or business type"></label>
+      <label>What does your company sell?<textarea id="description" maxlength="180" rows="3" placeholder="Describe your main product or service."></textarea></label>
+      <label>Company initials<input id="logo" maxlength="3" placeholder="NG"></label>
+      <div class="setup-facts"><div><span>STARTING CASH</span><strong>$250,000</strong></div><div><span>LOCATIONS</span><strong>1</strong></div><div><span>MARKET STATUS</span><strong>New entrant</strong></div></div>
+      <button class="button primary full" type="submit">Launch company <span>→</span></button><p id="setupMessage" class="small muted"></p>
+    </form>
+  </div>
+</div>
+
+<div id="shell" class="shell hidden">
+  <aside class="sidebar">
+    <div class="side-brand"><div class="brand-mark">B</div><div><strong>Buizzness</strong><span>STRATEGY SIMULATOR</span></div></div>
+    <div class="company-switcher"><div id="initial" class="company-avatar">B</div><div class="company-meta"><strong id="sideName">Your company</strong><span id="sideIndustry">Industry</span></div><i class="live-dot"></i></div>
+    <nav id="nav">
+      <div class="nav-label">COMPANY</div>
+      <button class="nav-item active" data-page="overview"><span>▦</span>Overview</button>
+      <button class="nav-item" data-page="operations"><span>◫</span>Operations</button>
+      <button class="nav-item" data-page="products"><span>◇</span>Products & pricing</button>
+      <button class="nav-item" data-page="marketing"><span>◎</span>Marketing</button>
+      <button class="nav-item" data-page="workforce"><span>♧</span>Workforce</button>
+      <button class="nav-item" data-page="finance"><span>▤</span>Finance</button>
+      <button class="nav-item" data-page="research"><span>⌘</span>Research & development</button>
+      <button class="nav-item" data-page="locations"><span>⌖</span>Locations</button>
+      <div class="nav-label market-label">THE MARKET</div>
+      <button class="nav-item" data-page="competitors"><span>◉</span>Competitors</button>
+      <button class="nav-item" data-page="leaderboard"><span>≡</span>Leaderboard</button>
+    </nav>
+    <div class="sidebar-bottom"><div class="season-card"><i></i><div><strong id="season">Season</strong><small>Monthly season reset</small></div></div><button id="exit" class="exit">Exit to menu</button></div>
+  </aside>
+  <main class="main-area">
+    <header class="topbar">
+      <div><div class="breadcrumb">BUIZZNESS <span>/</span> <b id="crumb">Overview</b></div><div class="page-heading"><h1 id="heading">Company overview</h1><p id="subtitle">Your business at a glance.</p></div></div>
+      <div class="top-actions"><div class="world-clock"><i class="live-dot"></i><div><strong id="clock">--:--:--</strong><small>LIVE SIMULATION</small></div></div><button id="refresh" class="icon-button" title="Refresh">↻</button><span id="accountTag" class="user-chip">LOCAL DEMO</span></div>
+    </header>
+    <section id="content" class="page-content"></section>
+    <footer class="app-footer"><span>BUIZZNESS SIMULATOR</span><span id="saveText">Demo data saves in this browser</span></footer>
+  </main>
+</div>
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
