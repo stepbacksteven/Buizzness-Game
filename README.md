@@ -4,7 +4,7 @@ Buizzness is a browser-based business strategy simulator. Players start with equ
 
 ## Run the prototype
 
-Open index.html in a browser, or enable GitHub Pages for this repository.
+Open index.html in a browser, or publish it through GitHub Pages. A deployment workflow is included in .github/workflows/deploy-pages.yml. In the repository, open Settings -> Pages and set the build source to GitHub Actions. The workflow will publish updates from main.
 
 The local demo saves progress in your browser. It is separate from the shared online world.
 
