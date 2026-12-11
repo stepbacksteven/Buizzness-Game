@@ -151,15 +151,14 @@ grant select on public.player_companies to authenticated;
 grant insert (company_name, industry, description, logo_text) on public.player_companies to authenticated;
 grant select on public.company_products, public.company_staff, public.company_locations to authenticated;
 
--- New Supabase projects no longer expose public tables automatically.
--- Expose these specific objects in the project's Data API settings if needed.
--- Then apply the grants above, which remain subject to the RLS policies.
+-- Keep public data read-only. Keep internal world state inaccessible.
+revoke insert, update, delete on public.ai_competitors, public.leaderboard_entries from anon, authenticated;
+revoke insert, update, delete on public.company_products, public.company_staff, public.company_locations from anon, authenticated;
 revoke all on public.world_state from anon, authenticated;
-revoke all on public.ai_competitors from anon, authenticated;
-revoke all on public.leaderboard_entries from anon, authenticated;
-revoke all on public.company_products from anon, authenticated;
-revoke all on public.company_staff from anon, authenticated;
-revoke all on public.company_locations from anon, authenticated;
+
+-- New Supabase projects may require explicit Data API exposure.
+-- In Project Settings -> Data API, expose only the public schema objects used by the game.
+-- The grants above and the RLS policies still restrict what each role can read or write.
 
 -- Starter AI businesses. These are public simulation entities, not real players.
 insert into public.ai_competitors
