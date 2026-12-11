@@ -24,6 +24,8 @@ create table if not exists public.player_companies (
   employee_count integer not null default 5 check (employee_count >= 0),
   location_count integer not null default 1 check (location_count >= 1),
   marketing_budget numeric(12,2) not null default 5000,
+  monthly_salary numeric(10,2) not null default 4200,
+  monthly_rent numeric(10,2) not null default 3000,
   product_price numeric(12,2) not null default 49,
   research_level integer not null default 0 check (research_level between 0 and 10),
   loan_balance numeric(14,2) not null default 0,
