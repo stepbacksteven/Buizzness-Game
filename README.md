@@ -4,43 +4,47 @@ Buizzness is a browser-based business strategy simulator. Players start with equ
 
 ## Run the prototype
 
-Open index.html in a browser, or turn on GitHub Pages for this repository.
+Open index.html in a browser, or enable GitHub Pages for this repository.
 
-The current build includes a local demo. Progress saves in the browser you use. This is a prototype, not yet the shared online world or global leaderboard.
+The local demo saves progress in your browser. It is separate from the shared online world.
 
-## Prototype features
+## Current features
 
 - Custom company name, industry, description, and initials.
 - Equal starting capital of CAD $250,000.
-- Live cash-flow simulation while the demo is open.
-- Product pricing and unit costs.
+- Live local cash-flow simulation.
+- Product catalogue, pricing, unit costs, and new product development.
 - Marketing budgets and customer satisfaction.
-- Hiring, payroll, and staff management.
-- Inventory ordering.
-- Loans and repayments.
+- Hiring, firing, payroll, and salary policy.
+- Inventory purchasing and stock tracking.
+- Property rent and additional locations.
+- Loans, repayments, and interest.
 - Research and development.
-- Additional business locations.
-- AI competitor dashboard and a demo leaderboard.
-- Monthly season reset in local demo mode.
+- Simulated 12% tax on positive operating income.
+- AI competitor information and a local demo leaderboard.
+- Calendar-month season reset in the local demo.
 
-## Supabase setup
+## Dedicated Supabase setup
 
-The online backend is not connected yet. Do not reuse the existing MarketSim project without confirming that it is intended for Buizzness.
+The online backend files are prepared, but they have not been applied to a Supabase project. Keep Buizzness separate from the existing MarketSim project.
 
-1. Create or select a dedicated Buizzness Supabase project.
-2. Add the project URL and publishable key to supabase-config.js.
-3. Apply supabase/schema.sql in the project's SQL Editor.
-4. In Project Settings -> Data API, expose the public tables used by the game. New projects may not expose them automatically.
-5. Configure Auth email settings and allowed redirect URLs.
+1. Create a dedicated Supabase project for Buizzness.
+2. Add its project URL and publishable key to supabase-config.js. Never put a secret or service-role key in browser code.
+3. Run supabase/schema.sql in the project's SQL Editor.
+4. Run supabase/world-engine.sql after the first file succeeds.
+5. In Project Settings -> Data API, expose the public tables used by the app. Keep the private schema unexposed.
+6. Configure email authentication and the site's allowed redirect URLs.
 
-The schema enables row-level security. Browser clients cannot write company financial results. The shared simulation, offline progression, leaderboard scoring, and monthly reset still need server-side functions and scheduled jobs before the online game is ready.
+The schema applies row-level security. Financial values are not directly writable from browser clients. The world engine validates player decisions, processes the simulation while users are offline, updates AI competitors and the leaderboard, and resets the season at the start of each calendar month.
+
+The online version still needs to be connected to a dedicated project and tested before it can be considered live. The local demo does not sync accounts or leaderboard scores.
 
 ## Design decisions
 
 - Single-player company management with a global leaderboard.
 - AI companies act as competitors.
 - Any business type can be entered as a custom industry.
-- The shared world follows real time and continues while players are offline.
+- The online world follows real time and continues while players are offline.
 - Monthly seasons reset business performance for everyone. Account identities remain.
 - Competitor intelligence is public for AI companies, not private player financial data.
 
