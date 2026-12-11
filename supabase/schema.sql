@@ -17,6 +17,7 @@ create table if not exists public.player_companies (
   season_revenue numeric(14,2) not null default 0,
   season_expenses numeric(14,2) not null default 0,
   season_profit numeric(14,2) not null default 0,
+  taxes_paid numeric(14,2) not null default 0,
   company_value numeric(14,2) not null default 250000,
   market_share numeric(6,3) not null default 0,
   satisfaction integer not null default 75 check (satisfaction between 0 and 100),
