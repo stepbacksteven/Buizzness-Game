@@ -38,7 +38,7 @@
     <form id="companyForm">
       <label>Company name<input id="companyName" required maxlength="32" placeholder="e.g. Northline Group"></label>
       <label>Industry<input id="industry" required maxlength="36" placeholder="Any industry or business type"></label>
-      <label>What does your company sell?<textarea id="description" maxlength="180" rows="3" placeholder="Describe your main product or service."></textarea></label>
+      <label>What does your company sell?<textarea id="description" class="auto-grow" maxlength="180" rows="1" placeholder="Describe your main product or service." aria-describedby="descriptionHint"></textarea><small id="descriptionHint" class="field-hint">The box expands automatically as you type.</small></label>
       <label>Company initials<input id="logo" maxlength="3" placeholder="NG"></label>
       <div class="setup-facts"><div><span>STARTING CASH</span><strong>$250,000</strong></div><div><span>LOCATIONS</span><strong>1</strong></div><div><span>MARKET STATUS</span><strong>New entrant</strong></div></div>
       <button class="button primary full" type="submit">Launch company <span>→</span></button><p id="setupMessage" class="small muted"></p>
@@ -69,7 +69,7 @@
   <main class="main-area">
     <header class="topbar">
       <div><div class="breadcrumb">BUIZZNESS <span>/</span> <b id="crumb">Overview</b></div><div class="page-heading"><h1 id="heading">Company overview</h1><p id="subtitle">Your business at a glance.</p></div></div>
-      <div class="top-actions"><div class="world-clock"><i class="live-dot"></i><div><strong id="clock">--:--:--</strong><small>LIVE SIMULATION</small></div></div><button id="refresh" class="icon-button" title="Refresh">↻</button><span id="accountTag" class="user-chip">LOCAL DEMO</span></div>
+      <div class="top-actions"><div class="world-clock"><i class="live-dot"></i><div><strong id="clock">--:--:--</strong><small>LIVE SIMULATION</small></div></div><button id="learnBtn" class="learn-button" title="Open interactive game guide">Game guide <span>?</span></button><button id="refresh" class="icon-button" title="Refresh">↻</button><span id="accountTag" class="user-chip">LOCAL DEMO</span></div>
     </header>
     <section id="content" class="page-content"></section>
     <footer class="app-footer"><span>BUIZZNESS SIMULATOR</span><span id="saveText">Demo data saves in this browser</span></footer>
