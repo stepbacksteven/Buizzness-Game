@@ -94,7 +94,7 @@ body{background:radial-gradient(ellipse at 85% 2%,rgba(197,205,255,.24),transpar
 .tour-skip{border:0;background:none;color:#9aa3b1;font-size:9px;display:block;margin:11px auto 0;padding:4px}
 .tour-skip:hover{color:#5966c9}
 .tour-highlight{position:relative;z-index:52;outline:2px solid var(--lime)!important;outline-offset:2px;box-shadow:0 0 0 5px rgba(198,237,121,.15)!important}
-.tour-panel-focus{position:relative;z-index:2;outline:2px solid #929cf0;outline-offset:3px}
+.tour-panel-focus{position:relative;z-index:52;outline:2px solid #929cf0;outline-offset:3px;box-shadow:0 12px 35px rgba(25,35,70,.16)}
 .resume-tour{position:fixed;right:22px;bottom:22px;z-index:48;border:0;border-radius:11px;background:#5364d0;color:#fff;padding:13px 16px;font-size:11px;font-weight:800;box-shadow:0 8px 22px rgba(50,65,160,.26)}
 .resume-tour span{margin-left:12px}
 .toast{border-radius:12px}
