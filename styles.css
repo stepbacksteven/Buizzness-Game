@@ -100,3 +100,14 @@ body{background:radial-gradient(ellipse at 85% 2%,rgba(197,205,255,.24),transpar
 .toast{border-radius:12px}
 @media(max-width:760px){.learn-button{padding:8px 9px;font-size:9px}.progression-top{align-items:flex-start}.progression-stats{min-width:80px;padding-left:10px}.mission-grid{grid-template-columns:1fr}.tour-overlay{padding:12px;align-items:flex-end}.tour-card{padding:19px 18px 15px}.tour-card h2{font-size:20px}.tour-actions{flex-wrap:wrap}.tour-actions .button{flex:1}.tour-actions .button.primary{margin-left:0}}
 @media(max-width:480px){.progression-banner{padding:14px}.level-emblem{width:52px;height:52px;border-radius:15px}.level-copy h2{font-size:15px}.progression-stats strong{font-size:20px}.mission-heading{align-items:flex-start}.tour-actions .button{font-size:10px;padding:9px}.tour-skip{margin-top:8px}}
+
+/* Tutorial sits above every application layer and remains scrollable on short screens. */
+.tour-overlay{z-index:2147483000!important;position:fixed!important;inset:0!important;overflow-y:auto!important;overflow-x:hidden!important;align-items:center!important;justify-content:center!important;padding:clamp(12px,3vh,28px)!important;isolation:isolate!important;overscroll-behavior:contain!important}
+.tour-card{position:relative!important;z-index:1!important;max-height:calc(100dvh - 32px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;width:min(100%,600px)!important;margin:auto!important}
+.tour-required{font-size:8px;letter-spacing:1px;color:#7d88a0;font-weight:800}
+.tour-actions{justify-content:space-between}
+.tour-actions .button.primary{margin-left:auto}
+@media(max-width:760px){.tour-overlay{align-items:center!important;padding:12px!important}.tour-card{max-height:calc(100dvh - 24px)!important;padding:19px 18px 17px!important}}
+html{scroll-behavior:smooth;overflow-y:auto}
+body{min-height:100vh;overflow-x:hidden;overflow-y:auto}
+#shell{min-height:100vh}
