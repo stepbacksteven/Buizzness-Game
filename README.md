@@ -30,7 +30,8 @@ The online backend is not connected yet. Do not reuse the existing MarketSim pro
 1. Create or select a dedicated Buizzness Supabase project.
 2. Add the project URL and publishable key to supabase-config.js.
 3. Apply supabase/schema.sql in the project's SQL Editor.
-4. Configure Auth email settings and allowed redirect URLs.
+4. In Project Settings -> Data API, expose the public tables used by the game. New projects may not expose them automatically.
+5. Configure Auth email settings and allowed redirect URLs.
 
 The schema enables row-level security. Browser clients cannot write company financial results. The shared simulation, offline progression, leaderboard scoring, and monthly reset still need server-side functions and scheduled jobs before the online game is ready.
 
