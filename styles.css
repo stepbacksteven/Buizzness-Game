@@ -637,3 +637,27 @@ body:has(.tutorial-shield){overflow-x:hidden}
  .tutorial-focus{scroll-margin-top:145px;scroll-margin-bottom:105px;}
  .tutorial-panel{max-height:34vh;overflow-y:auto;}
 }
+
+
+/* Keep hand cards at a consistent playing-card size instead of stretching vertically. */
+.hand-grid{
+ display:flex;
+ align-items:stretch;
+ gap:12px;
+ overflow-x:auto;
+ overflow-y:hidden;
+ padding:4px 3px 12px;
+ scroll-snap-type:x proximity;
+}
+.hand-grid .hand-card{
+ flex:0 0 170px;
+ width:170px;
+ height:210px;
+ min-height:0;
+ max-height:210px;
+ overflow:hidden;
+ scroll-snap-align:start;
+}
+@media(max-width:760px){
+ .hand-grid .hand-card{flex-basis:160px;width:160px;height:205px;max-height:205px;}
+}
