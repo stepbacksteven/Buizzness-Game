@@ -11,9 +11,11 @@ Open `index.html` locally, or use the GitHub Pages deployment for the live versi
 - Three starting classes with different stats and class-specific opening card pools.
 - A three-reel slot-machine draft that randomly selects three starter cards.
 - Forty unique cards across Marketing, Operations, Product, Finance, and Community.
-- Five energy per day and a four-slot planning board. Drag cards from your hand into the board, then resolve them from left to right.
+- Five energy per day and a four-slot planning board with independent positions. Empty slots can be left open. Cards resolve from left to right.
+- Optional extra draws cost 1 energy, then 2, then 3, increasing with each paid draw that day.
+- An interactive first-day tutorial introduces card placement, sequence order, drawing, and day resolution.
 - Category sequence bonuses that reward playing cards in specific orders.
-- Daily offers with two card choices or a skip. Selected cards join the run deck. Owned cards gain a level.
+- The opening deck contains only the three cards from the class slot-machine draft. Starting on Day 2, daily offers present two cards or a skip. Selected cards join the run deck. Owned cards gain a level.
 - Card mastery, recurring revenue, cost reduction, and card rewards after weekly wins.
 - Fifteen rival businesses. Ten are selected in random order for each run.
 - Unique rival modifiers, daily simulated rival turns, and weekly events affecting both companies.
