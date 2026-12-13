@@ -514,7 +514,7 @@ p{line-height:1.6}
 .tutorial-panel .tutorial-actions button{white-space:nowrap}
 .tutorial-focus{position:relative!important;z-index:101!important;box-shadow:0 0 0 9999px rgba(37,47,40,.52),0 12px 28px rgba(37,47,40,.16)!important;border-color:#98b49a!important}
 .tutorial-focus .field-slot{cursor:pointer}
-body:has(.tutorial-shield){overflow:hidden}
+body:has(.tutorial-shield){overflow-x:hidden}
 @media(max-width:600px){
  .tutorial-panel{top:9px;padding:13px 14px}
  .tutorial-panel .tutorial-copy p{font-size:10px}
@@ -629,3 +629,11 @@ body:has(.tutorial-shield){overflow:hidden}
 .hand-card .card-description,.daily-offer-card .card-description{font-size:13px;line-height:1.42;color:#536a59;margin:5px 0;}
 .hand-card .card-flavor,.daily-offer-card .card-flavor{font-size:12px;line-height:1.4;}
 .resource-copy p{font-size:12px;line-height:1.4;}
+
+/* Keep tutorial targets reachable while the spotlight moves the page. */
+.tutorial-focus{scroll-margin-top:105px;scroll-margin-bottom:90px;}
+.tutorial-shield{pointer-events:auto;}
+@media(max-width:760px){
+ .tutorial-focus{scroll-margin-top:145px;scroll-margin-bottom:105px;}
+ .tutorial-panel{max-height:34vh;overflow-y:auto;}
+}
