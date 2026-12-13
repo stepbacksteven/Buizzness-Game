@@ -190,7 +190,7 @@ function renderClassSelect() {
     }).join("");
     if(id&&!spinning){
       const card=getCard(id);
-      return '<div class="slot-window '+(state.wheelRevealing?'slot-reveal':'')+'"><div class="slot-result"><span class="slot-result-icon">'+categorySymbols[card.category]+'</span><strong>'+escapeHtml(card.name)+'</strong><small>'+card.category+'</small><em class="slot-result-impact">'+escapeHtml(cardImpactText(card))+'</em></div></div>';
+      return '<div class="slot-window '+(state.wheelRevealing?'slot-reveal':'')+'"><div class="slot-result"><span class="slot-result-icon">'+categorySymbols[card.category]+'</span><strong>'+escapeHtml(card.name)+'</strong>'+rarityMarkup(card)+'<small>'+card.category+'</small><em class="slot-result-impact">'+escapeHtml(cardImpactText(card))+'</em></div></div>';
     }
     return '<div class="slot-window"><div class="slot-reel '+(spinning?'spinning':'')+'"><div class="slot-roll">'+(noise+noise+noise)+'</div></div></div>';
   }).join("");
@@ -723,13 +723,13 @@ function renderTutorial(){
  if(!state.tutorialActive)return "";
  const steps=[
   {kicker:"FIRST DAY · 1 / 5",title:"Place your first card",body:"Choose one card from your hand and place it in any of the four numbered slots."},
-  {kicker:"FIRST DAY · 2 / 5",title:"Build a sequence",body:"Place a second card in another slot. Moves resolve from left to right, and cards can trigger category and card-specific combinations."},
+  {kicker:"FIRST DAY · 2 / 5",title:"Build a sequence",body:"You can place a second card in another slot to test card order. Moves resolve from left to right, and specific pairs create extra effects. Continue when you are ready."},
   {kicker:"FIRST DAY · 3 / 5",title:"The stockpile",body:"Your active area can hold five cards across your hand and board. Once full, draw by selecting a card in your hand to discard and replace it with a stockpile card. The first swap costs 1 energy, the next costs 2, then 3."},
   {kicker:"FIRST DAY · 4 / 5",title:"The weekly rival",body:"Your rival makes its own moves daily. From Day 2, add one of two cards or skip. A random event affects both businesses from Day 4 through the end of the week."},
   {kicker:"FIRST DAY · 5 / 5",title:"Close the day",body:"Cards resolve from left to right. The economy settles and your rival takes its turn. After Day 7, compare company value. Winning gives a random permanent passive upgrade."}
  ];
  const step=steps[state.tutorialStep]||steps[4];
- const next=state.tutorialStep===2||state.tutorialStep===3?'<button class="secondary-button" data-action="tutorial-next">Continue</button>':'';
+ const next=state.tutorialStep===1||state.tutorialStep===2||state.tutorialStep===3?'<button class="secondary-button" data-action="tutorial-next">Continue</button>':'';
  return '<div class="tutorial-shield"></div><div class="tutorial-panel"><div class="tutorial-copy"><span class="tutorial-kicker">'+step.kicker+'</span><h3>'+step.title+'</h3><p>'+step.body+'</p></div><div class="tutorial-actions">'+next+'</div></div>';
 }
 function applyTutorialSpotlight(){
@@ -791,7 +791,7 @@ function renderWeekResult() {
   const player=state.playerValue,rival=state.rivalValue,won=state.weekWon;
   const title=state.isFinalBoss?(won?"The Boardroom is beaten.":"The Boardroom won."):(won?"You outclassed the rival.":"The rival outclassed you.");
   const subtitle=state.isFinalBoss?"The final showdown is decided by company value after seven business days.":"Your company value is compared with the rival after seven business days.";
-  const actionLabel=!won?"Start a new run":state.isFinalBoss?"Finish the run":"See your reward";
+  const actionLabel=!won?"Start a new run":state.isFinalBoss?"Finish the run":"See passive upgrade";
   const ledger=state.dayResults.map(d=>'<div class="ledger-day"><span>DAY '+d.day+'</span><strong>'+money(d.playerValue)+'</strong><small>Rival '+money(d.rivalCash)+'</small></div>').join("");
   screen.innerHTML=renderTopline()+'<div class="result-layout"><div class="result-hero"><span class="eyebrow">'+(state.isFinalBoss?"FINAL SHOWDOWN RESULTS":"WEEK "+state.week+" RESULTS")+'</span><h2>'+title+'</h2><p>'+subtitle+'</p><div class="winner-stamp '+(won?'winner':'')+'">'+(won?"YOUR COMPANY LEADS":"RIVAL COMPANY LEADS")+'</div></div>'+
     '<div class="comparison"><div class="panel comparison-card player"><span class="eyebrow">YOUR COMPANY</span><h3>'+escapeHtml(state.classDef.name)+'</h3><div class="big-value">'+money(player)+'</div><div class="value-caption">Final company value</div><div class="result-metrics"><div class="result-line"><span>Revenue earned</span><strong>'+money(state.weekRevenue)+'</strong></div><div class="result-line"><span>Operating costs</span><strong>'+money(state.weekExpenses)+'</strong></div><div class="result-line"><span>Card and event cash</span><strong>'+signedMoney(state.weekCardCash)+'</strong></div><div class="result-line"><span>Cash at close</span><strong>'+money(state.cash)+'</strong></div></div></div>'+
@@ -830,7 +830,11 @@ function render() {
 }function handleAction(event) {
   const target=event.target.closest("[data-action]");if(!target)return;
   const action=target.dataset.action;
-  if(state.tutorialActive&&!["select-card","field-slot","remove-field-card","tutorial-next","end-day"].includes(action))return;
+  if(state.tutorialActive){
+    const allowed=state.tutorialStep<=1?["select-card","field-slot","remove-field-card","tutorial-next"]:
+      state.tutorialStep===4?["end-day"]:["tutorial-next"];
+    if(!allowed.includes(action))return;
+  }
   if(action==="start"){selectedClassId=CLASSES[0].id;state.phase="class";render();return;}
   if(action==="select-class"){selectedClassId=target.dataset.class;render();return;}
   if(action==="begin-wheel"){state.starterCards=[];state.wheelNoise=[];state.wheelSpinning=false;state.wheelRevealing=false;state.phase="wheel";render();return;}
@@ -850,7 +854,7 @@ function render() {
   if(action==="draw-card"){drawExtraCard();return;}
   if(action==="cancel-draw"){state.drawSwapPending=false;render();return;}
   if(action==="view-deck"){if(!state.tutorialActive){state.deckViewerOpen=true;render();}return;}
-  if(action==="close-deck"){if(target.classList.contains("deck-viewer-backdrop")||target.classList.contains("modal-close")){state.deckViewerOpen=false;render();}return;}
+  if(action==="close-deck"){if(event.target===target||event.target.classList.contains("modal-close")){state.deckViewerOpen=false;render();}return;}
   if(action==="tutorial-next"){if(state.tutorialStep>=3)return;state.tutorialStep+=1;render();return;}
   if(action==="end-day"){closeDay();return;}
   if(action==="next-day"){advanceDay();return;}
@@ -872,19 +876,21 @@ function render() {
 }
 screen.addEventListener("click",handleAction);
 screen.addEventListener("dragstart",event=>{
+  if(state.tutorialActive&&state.tutorialStep>1)return;
   const card=event.target.closest('[data-drag-kind="hand"],[data-drag-kind="field"]');
   if(!card||state.processing||state.phase!=="game")return;
   const payload=card.dataset.dragKind==="hand"?"hand:"+card.dataset.card:"field:"+card.dataset.fieldIndex;
   event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",payload);card.classList.add("dragging");
 });
 screen.addEventListener("dragend",event=>{const card=event.target.closest(".business-card,.field-slot");if(card)card.classList.remove("dragging");});
-screen.addEventListener("dragover",event=>{if(event.target.closest(".field-slot")&&state.phase==="game"&&!state.processing)event.preventDefault();});
+screen.addEventListener("dragover",event=>{if(state.tutorialActive&&state.tutorialStep>1)return;if(event.target.closest(".field-slot")&&state.phase==="game"&&!state.processing)event.preventDefault();});
 screen.addEventListener("drop",event=>{
+  if(state.tutorialActive&&state.tutorialStep>1)return;
   const slot=event.target.closest(".field-slot");
   if(!slot||state.phase!=="game"||state.processing)return;
   event.preventDefault();const payload=event.dataTransfer.getData("text/plain"),index=Number(slot.dataset.slot);
   if(payload.startsWith("hand:"))queueCard(payload.slice(5),index);
   else if(payload.startsWith("field:"))reorderFieldCard(Number(payload.slice(6)),index);
 });
-$("brand-home").addEventListener("click",event=>{event.preventDefault();if(state.phase==="menu")return;restartRun();});
+$("brand-home").addEventListener("click",event=>{event.preventDefault();if(state.phase==="menu"||state.tutorialActive)return;restartRun();});
 render();
