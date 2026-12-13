@@ -347,36 +347,134 @@ function addResource(key,amount){
 function spendResource(key,amount){
  const used=Math.min(state.resources[key]||0,Math.max(0,amount||0));state.resources[key]-=used;return used;
 }
-function applyCardEffect(effect,scale) {
-  if(effect.cash){const v=Math.round(effect.cash*scale);state.cash+=v;state.dayCardCash+=v;}
-  if(effect.reputation)addStat("reputation",Math.round(effect.reputation*scale*(1-getPressure().reputationGainCut)));
-  if(effect.quality)addStat("quality",Math.round(effect.quality*scale));
-  if(effect.reach)addStat("reach",Math.round(effect.reach*scale));
-  if(effect.efficiency)addStat("efficiency",Math.round(effect.efficiency*scale));
-  if(effect.capacity)addStat("capacity",Math.round(effect.capacity*scale));
-  if(effect.nextRevenue)state.nextRevenue+=Math.round(effect.nextRevenue*scale);
-  if(effect.recurring)state.recurring+=Math.round(effect.recurring*scale);
-  if(effect.discount)state.discount+=Math.round(effect.discount*scale);
-  if(effect.energy)state.energy=Math.min(8,state.energy+effect.energy);
-  if(effect.shield)state.shield+=Math.round(effect.shield*scale);
-  if(effect.draw)drawCards(effect.draw);
+function applyCardEffect(effect,card,slot){
+ if(!effect)return;
+ const category=card&&card.category,cash=effect.cash||0,sales=effect.nextRevenue||0;
+ if(cash){state.cash+=cash;state.dayCardCash+=cash;}
+ if(effect.reputation)addStat("reputation",Math.round(effect.reputation*(1-getPressure().reputationGainCut)));
+ if(effect.quality)addStat("quality",Math.round(effect.quality));
+ if(effect.reach)addStat("reach",Math.round(effect.reach));
+ if(effect.efficiency)addStat("efficiency",Math.round(effect.efficiency));
+ if(effect.capacity)addStat("capacity",Math.round(effect.capacity));
+ if(sales)state.nextRevenue+=sales;
+ if(effect.recurring)state.recurring+=effect.recurring;
+ if(effect.discount)state.discount+=effect.discount;
+ if(effect.energy)state.energy=Math.min(8,state.energy+effect.energy);
+ if(effect.shield)state.shield+=effect.shield;
+ if(effect.leads)addResource("leads",effect.leads);
+ if(effect.loyalty)addResource("loyalty",effect.loyalty);
+ if(effect.workOrders)addResource("workOrders",effect.workOrders);
+ if(effect.stock)addResource("stock",effect.stock);
+ if(effect.reserve)state.resources.reserve+=effect.reserve;
+ if(effect.convertLoyaltyToLeads){const n=spendResource("loyalty",effect.convertLoyaltyToLeads);addResource("leads",n);}
+ if(effect.spendLeads){
+  const spec=effect.spendLeads,spent=spendResource("leads",spec.max===undefined?state.resources.leads:spec.max);
+  if(spec.cashEach){const value=spent*spec.cashEach;state.cash+=value;state.dayCardCash+=value;}
+  if(spec.nextRevenueEach)state.nextRevenue+=spent*spec.nextRevenueEach;
+  if(spec.recurringEach)state.recurring+=spent*spec.recurringEach;
+  if(category==="Product"){
+   if(state.flags.dynamicPricing){state.nextRevenue+=spent*6;state.flags.dynamicPricing=false;}
+   if(state.flags.retargetingPixel){state.nextRevenue+=spent*8;if(spent>0)addResource("leads",1);state.flags.retargetingPixel=false;}
+   if(state.flags.referralNetwork&&spent){
+    addResource("loyalty",spent);state.flags.referralLoyalty+=spent;
+    while(state.flags.referralLoyalty>=2){state.recurring+=8;state.flags.referralLoyalty-=2;}
+   }
+  }
+ }
+ if(effect.spendLoyalty){
+  const spec=effect.spendLoyalty,spent=spendResource("loyalty",spec.max===undefined?state.resources.loyalty:spec.max);
+  if(spec.recurringEach)state.recurring+=spent*spec.recurringEach;
+  if(spec.cashEach){const value=spent*spec.cashEach;state.cash+=value;state.dayCardCash+=value;}
+ }
+ if(category==="Product"&&state.resources.stock>0){spendResource("stock",1);state.nextRevenue+=9;}
+ if(category==="Product"&&state.flags.couponProductBonus){state.nextRevenue+=state.flags.couponProductBonus;state.flags.couponProductBonus=0;}
+ if(category==="Product"&&state.flags.reviewWall){addResource("loyalty",1);state.flags.reviewWall=false;}
+ if(category==="Marketing"&&state.flags.reviewWall){addResource("leads",2);state.flags.reviewWall=false;}
+ if(category==="Operations"&&state.flags.reserveAccountActive)state.resources.reserve+=5;
+ if(state.passives.includes("quality-seal")&&category==="Product")addStat("quality",1);
+ if(state.passives.includes("community-grant")&&category==="Community"&&!state.flags.communityPassiveUsed){addStat("reputation",1);state.flags.communityPassiveUsed=true;}
+ if(state.passives.includes("finance-rebate")&&category==="Finance"&&!state.flags.financePassiveUsed){state.cash+=8;state.dayCardCash+=8;state.flags.financePassiveUsed=true;}
+ if(state.passives.includes("operations-rhythm")&&category==="Operations"&&!state.flags.operationsPassiveUsed){state.discount+=2;state.flags.operationsPassiveUsed=true;}
+ if(state.passives.includes("market-momentum")&&category==="Marketing")state.nextRevenue+=5;
+ if(state.flags.aftercareUses>0&&(cash||sales)){state.recurring+=5;state.flags.aftercareUses--;}
+ if(state.flags.profitShare&&(cash||sales)){
+  state.flags.profitShareBase+=cash+sales;
+  if(category&&!state.flags.profitShareCategories.includes(category))state.flags.profitShareCategories.push(category);
+ }
+ switch(effect.special){
+  case "couponDrop":state.flags.couponProductBonus=8;break;
+  case "retargetingPixel":state.flags.retargetingPixel=true;break;
+  case "crossPromotion":
+   if(state.lastTokenGain&&state.lastTokenGain.amount>1)addResource(state.lastTokenGain.key,Math.floor(state.lastTokenGain.amount/2));
+   break;
+  case "batchScheduler":state.flags.batchScheduler=true;state.flags.batchSchedulerCategories=[];break;
+  case "crossTraining":state.flags.crossTraining=true;break;
+  case "leanProcess":state.flags.leanProcess=true;state.flags.leanCategories=[];break;
+  case "bundleBuilder":
+   if(state.lastPlayedCardCategory==="Marketing"){const n=spendResource("leads",1);state.nextRevenue+=n*18;}
+   else if(state.lastPlayedCardCategory==="Operations"&&state.resources.workOrders>0){spendResource("workOrders",1);state.flags.workOrderDiscount++;}
+   break;
+  case "limitedDrop":{
+   const n=spendResource("leads",state.resources.leads);
+   state.nextRevenue+=n*12;if(n>=2)addResource("loyalty",2);if(slot===3)state.nextRevenue+=n*6;break;
+  }
+  case "aftercareKit":state.flags.aftercareUses=2;break;
+  case "supplierCredit":state.flags.supplierCredit=true;state.flags.supplierCreditUnused=true;break;
+  case "reserveAccount":state.resources.reserve+=15;state.flags.reserveAccountActive=true;break;
+  case "dynamicPricing":state.flags.dynamicPricing=true;break;
+  case "invoiceFactoring":{
+   const value=state.recurring*5;state.cash+=value;state.dayCardCash+=value;state.recurring=0;break;
+  }
+  case "profitShare":state.flags.profitShare=true;state.flags.profitShareBase=0;state.flags.profitShareCategories=[];break;
+  case "reviewWall":state.flags.reviewWall=true;break;
+  case "serviceRecovery":state.shield+=2;break;
+  case "neighbourhoodMarket":state.flags.neighbourhoodMarket=true;state.flags.neighbourhoodCategories=[];break;
+  case "referralNetwork":state.flags.referralNetwork=true;state.flags.referralLoyalty=0;break;
+ }
 }
-function resolveCard(id) {
-  const card=getCard(id);if(!card)return;
-  const energyCost=currentCardCost(card),cashCost=card.effect.cashCost||0;
-  if(state.energy<energyCost||state.cash<cashCost){state.hand.push(id);state.lastRivalMove="Could not afford "+card.name+". It was returned to your hand.";return;}
-  state.energy-=energyCost;if(getPressure().energyTax>0)state.energyTaxUsed=true;state.cash-=cashCost;
-  const level=state.mastery[id]||1,scale=1+(level-1)*0.28;
-  applyCardEffect(card.effect,scale);
-  const previous=state.lastPlayedCardCategory;
-  let chainedThisCard=false;
-  if(previous){const chain=categorySequence(previous,card.category);if(chain){applyCardEffect(chain.effect,scale);state.lastRivalMove=chain.label+" chain! "+chain.detail;chainedThisCard=true;}}
-  state.lastPlayedCardCategory=card.category;state.discardPile.push(id);
-  const count=(state.categoryPlays[card.category]||0)+1;state.categoryPlays[card.category]=count;
-  if(count%3===0)triggerCategoryBonus(card.category);
-  state.playCounts[id]=(state.playCounts[id]||0)+1;
-  if(state.playCounts[id]%3===0){state.mastery[id]=Math.min(5,(state.mastery[id]||1)+1);state.lastRivalMove="Card mastery: "+card.name+" reached level "+state.mastery[id]+".";}
-  else if(!chainedThisCard&&count%3!==0)state.lastRivalMove="Resolved "+card.name+".";
+function resolveCard(id,slot){
+ const card=getCard(id);if(!card)return;
+ const cost=currentCardCost(card);
+ let cashCost=card.effect.cashCost||0;
+ if(cashCost>0&&state.flags.supplierCredit){cashCost=0;state.flags.supplierCredit=false;state.flags.supplierCreditUnused=false;}
+ if(state.energy<cost||state.cash<cashCost){state.hand.push(id);state.lastRivalMove="Could not afford "+card.name+". It was returned to your hand.";return;}
+ state.energy-=cost;if(getPressure().energyTax>0)state.energyTaxUsed=true;
+ state.cash-=cashCost;
+ if(card.category==="Product"&&state.resources.workOrders>0)spendResource("workOrders",1);
+ applyCardEffect(card.effect,card,slot);
+ const previous=state.lastPlayedCardCategory;
+ if(previous){
+  const chain=categorySequence(previous,card.category);
+  if(chain){
+   applyCardEffect(chain.effect,null,slot);
+   if(state.flags.crossTraining){applyCardEffect(chain.effect,null,slot);state.flags.crossTraining=false;}
+   else if(state.passives.includes("combo-engine"))applyCardEffect(chain.effect,null,slot);
+   state.lastRivalMove=chain.label+" chain! "+chain.detail;
+  }
+ }
+ if(card.positionBonus&&card.positionBonus.slot===slot)applyCardEffect(card.positionBonus.effect,card,slot);
+ if(card.pairBonus&&card.pairBonus.afterCategory===previous)applyCardEffect(card.pairBonus.effect,card,slot);
+ if(card.soloBonus&&orderedFieldCards().length===1)applyCardEffect(card.soloBonus,card,slot);
+ if(state.flags.batchScheduler&&card.id!=="batch-scheduler"){
+  state.flags.batchSchedulerCategories.push(card.category);
+  if(state.flags.batchSchedulerCategories.length===2){
+   const pair=state.flags.batchSchedulerCategories;
+   if(pair[0]!==pair[1])state.energy=Math.min(8,state.energy+1);
+   else{state.cash+=15;state.dayCardCash+=15;}
+   state.flags.batchScheduler=false;
+  }
+ }
+ if(state.flags.leanProcess&&card.id!=="lean-process"&&!state.flags.leanCategories.includes(card.category)){
+  state.flags.leanCategories.push(card.category);state.discount+=4;
+ }
+ if(state.flags.neighbourhoodMarket&&card.id!=="neighbourhood-market"&&!state.flags.neighbourhoodCategories.includes(card.category)){
+  state.flags.neighbourhoodCategories.push(card.category);addResource("loyalty",1);
+ }
+ state.lastPlayedCardCategory=card.category;
+ state.dayPlayedCards.push(id);
+ state.discardPile.push(id);
+ const count=(state.categoryPlays[card.category]||0)+1;state.categoryPlays[card.category]=count;
+ if(count%3===0)triggerCategoryBonus(card.category);
 }
 async function resolveQueue() {
   if(state.processing||state.phase!=="game")return;
@@ -391,7 +489,7 @@ async function resolveQueue() {
     state.resolveIndex=i;
     render();
     await wait(520);
-    resolveCard(id);
+    resolveCard(id,i);
     state.resolvedCount=i+1;
     render();
     await wait(330);
