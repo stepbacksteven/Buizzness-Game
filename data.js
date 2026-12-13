@@ -77,16 +77,56 @@ const CARDS = [
 
 /* General category chains are useful, but the card-specific triggers do most of the work. */
 const CATEGORY_CHAINS = {
-  "Community>Marketing": {label:"Local buzz",detail:"Loyal customers create new demand.",effect:{leads:1}},
-  "Marketing>Product": {label:"Demand meets quality",detail:"Turn attention into a stronger offer.",effect:{nextRevenue:12}},
-  "Product>Marketing": {label:"Showcase launch",detail:"A strong offer makes the campaign more effective.",effect:{reach:1}},
-  "Finance>Operations": {label:"Lean investment",detail:"Use better planning to improve the workflow.",effect:{discount:3}},
-  "Operations>Finance": {label:"Waste-free cashflow",detail:"Efficient work unlocks savings.",effect:{cash:8}},
-  "Marketing>Community": {label:"Customer connection",detail:"New attention becomes lasting trust.",effect:{reputation:1}},
-  "Community>Product": {label:"Made for regulars",detail:"Customer feedback improves the offer.",effect:{loyalty:1}},
-  "Product>Finance": {label:"Premium pricing",detail:"A stronger product supports higher returns.",effect:{cash:10}},
-  "Finance>Marketing": {label:"Funded campaign",detail:"Put the budget behind customer growth.",effect:{leads:1}},
-  "Operations>Product": {label:"Consistent quality",detail:"A reliable process improves the product.",effect:{quality:1}}
+  "Community>Marketing": {
+    label:"Word travels",
+    detail:"Customer loyalty helps the campaign find new leads.",
+    effect:{loyalty:1,leads:1}
+  },
+  "Marketing>Product": {
+    label:"Turn attention into orders",
+    detail:"A product launch converts one lead into extra sales.",
+    effect:{spendLeads:{max:1,nextRevenueEach:10}}
+  },
+  "Product>Marketing": {
+    label:"Showcase effect",
+    detail:"A strong product gives the campaign another lead and builds loyalty.",
+    effect:{leads:1,loyalty:1}
+  },
+  "Finance>Operations": {
+    label:"Funded workflow",
+    detail:"Good cash planning creates a work order and a small cost saving.",
+    effect:{workOrders:1,discount:2}
+  },
+  "Operations>Finance": {
+    label:"Efficient cashflow",
+    detail:"A cleaner workflow creates cash and a small reserve.",
+    effect:{cash:8,reserve:3}
+  },
+  "Marketing>Community": {
+    label:"New customers stay",
+    detail:"A campaign creates loyalty when it is followed by community care.",
+    effect:{loyalty:2}
+  },
+  "Community>Product": {
+    label:"Built for regulars",
+    detail:"Customer loyalty turns into recurring orders.",
+    effect:{spendLoyalty:{max:1,recurringEach:3}}
+  },
+  "Product>Finance": {
+    label:"Premium margin",
+    detail:"A stronger offer creates an immediate cash return.",
+    effect:{cash:12}
+  },
+  "Finance>Marketing": {
+    label:"Fund the next campaign",
+    detail:"A financial move leaves two leads ready for marketing.",
+    effect:{leads:2}
+  },
+  "Operations>Product": {
+    label:"Ready for production",
+    detail:"A smoother operation leaves stock ready for the next product card.",
+    effect:{stock:1}
+  }
 };
 
 const BUSINESSES = [
