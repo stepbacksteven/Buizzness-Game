@@ -17,7 +17,7 @@ const CLASSES = [
     strengths: "Strong reputation · balanced operations",
     stats: { reputation: 13, quality: 8, reach: 4, efficiency: 5, capacity: 3 },
     overhead: 8,
-    starterPool: ["neighbourhood-flyers","word-of-mouth","loyalty-stamps","community-board","quick-menu","tidy-routine","bulk-order","cash-flow-map","local-partnership","welcome-bundle","customer-care","service-standard"]
+    starterPool: ["market-teaser","customer-club","prep-station","review-wall","supplier-credit","inventory-buffer","referral-codes","service-recovery"]
   },
   {
     id: "maker-studio",
@@ -28,7 +28,7 @@ const CLASSES = [
     strengths: "High quality · efficient production",
     stats: { reputation: 8, quality: 14, reach: 3, efficiency: 8, capacity: 2 },
     overhead: 6,
-    starterPool: ["craft-showcase","signature-release","prototype-lab","quality-check","process-board","batch-work","tool-library","cash-flow-map","customer-care","service-standard","preorder-window","reinvest-returns"]
+    starterPool: ["prep-station","inventory-buffer","preorder-batch","bundle-builder","subscription-box","lean-process","aftercare-kit","reserve-account"]
   },
   {
     id: "growth-agency",
@@ -39,118 +39,54 @@ const CLASSES = [
     strengths: "High reach · strong reputation",
     stats: { reputation: 12, quality: 7, reach: 9, efficiency: 3, capacity: 4 },
     overhead: 11,
-    starterPool: ["social-campaign","neighbourhood-flyers","launch-event","trend-watch","referral-drive","community-board","cash-flow-map","early-invoice","customer-care","service-standard","local-partnership","smart-budget"]
+    starterPool: ["market-teaser","referral-codes","coupon-drop","retargeting-pixel","cross-promotion","review-wall","dynamic-pricing","neighbourhood-market"]
   }
 ];
 
 const CARDS = [
-  { id:"neighbourhood-flyers", name:"Neighbourhood Flyers", category:"Marketing", cost:1, description:"Reach new customers nearby. Gain 2 reach and $12 extra revenue today.", effect:{ reach:2, nextRevenue:12 } },
-  { id:"word-of-mouth", name:"Word of Mouth", category:"Community", cost:1, description:"A happy customer tells a friend. Gain 3 reputation and $8 extra revenue today.", effect:{ reputation:3, nextRevenue:8 } },
-  { id:"loyalty-stamps", name:"Loyalty Stamps", category:"Marketing", cost:2, description:"Turn one-time visits into habits. Gain $4 recurring revenue each day this week.", effect:{ recurring:4, reputation:1 } },
-  { id:"community-board", name:"Community Board", category:"Community", cost:1, description:"Show up where your neighbours gather. Gain 2 reputation and 1 reach.", effect:{ reputation:2, reach:1 } },
-  { id:"quick-menu", name:"Quick Menu", category:"Product", cost:1, description:"Make the best choices easy to find. Gain 2 quality and $8 revenue today.", effect:{ quality:2, nextRevenue:8 } },
-  { id:"tidy-routine", name:"Tidy Routine", category:"Operations", cost:1, description:"A smoother opening routine saves money. Gain 2 efficiency.", effect:{ efficiency:2 } },
-  { id:"bulk-order", name:"Bulk Order", category:"Finance", cost:2, description:"Buy supplies in a smarter batch. Pay $12 and reduce daily costs by $3 this week.", effect:{ cashCost:12, discount:3 } },
-  { id:"cash-flow-map", name:"Cash Flow Map", category:"Finance", cost:1, description:"See where the money goes. Gain $18 and 1 efficiency.", effect:{ cash:18, efficiency:1 } },
-  { id:"local-partnership", name:"Local Partnership", category:"Community", cost:2, description:"Share customers with a nearby business. Gain 2 reach and $5 recurring revenue.", effect:{ reach:2, recurring:5 } },
-  { id:"welcome-bundle", name:"Welcome Bundle", category:"Marketing", cost:2, description:"A friendly first offer. Gain 3 reach and $18 extra revenue today.", effect:{ reach:3, nextRevenue:18 } },
-  { id:"customer-care", name:"Customer Care", category:"Community", cost:1, description:"Fix a small problem before it grows. Gain 2 reputation and 1 quality.", effect:{ reputation:2, quality:1 } },
-  { id:"service-standard", name:"Service Standard", category:"Operations", cost:1, description:"Make every visit feel consistent. Gain 2 quality and 1 efficiency.", effect:{ quality:2, efficiency:1 } },
-  { id:"craft-showcase", name:"Craft Showcase", category:"Marketing", cost:2, description:"Put your best work on display. Gain 2 reach and 2 quality.", effect:{ reach:2, quality:2 } },
-  { id:"signature-release", name:"Signature Release", category:"Product", cost:2, description:"Give customers something worth coming back for. Gain 3 quality and $14 extra revenue.", effect:{ quality:3, nextRevenue:14 } },
-  { id:"prototype-lab", name:"Prototype Lab", category:"Product", cost:2, description:"Test a better version. Gain 3 quality and 1 capacity.", effect:{ quality:3, capacity:1 } },
-  { id:"quality-check", name:"Quality Check", category:"Operations", cost:1, description:"Catch mistakes before they cost you. Gain 2 quality and $6.", effect:{ quality:2, cash:6 } },
-  { id:"process-board", name:"Process Board", category:"Operations", cost:1, description:"Put the workflow where everyone can see it. Gain 2 efficiency.", effect:{ efficiency:2 } },
-  { id:"batch-work", name:"Batch Work", category:"Operations", cost:2, description:"Group similar jobs together. Gain 1 capacity and $10.", effect:{ capacity:1, cash:10 } },
-  { id:"tool-library", name:"Tool Library", category:"Product", cost:2, description:"Share equipment instead of buying twice. Pay $10 and gain 3 efficiency.", effect:{ cashCost:10, efficiency:3 } },
-  { id:"preorder-window", name:"Preorder Window", category:"Finance", cost:1, description:"Collect early commitments. Gain $24 now, then $2 recurring revenue.", effect:{ cash:24, recurring:2 } },
-  { id:"social-campaign", name:"Social Campaign", category:"Marketing", cost:2, description:"A focused campaign finds a wider audience. Gain 4 reach.", effect:{ reach:4 } },
-  { id:"launch-event", name:"Launch Event", category:"Marketing", cost:2, description:"Give people a reason to visit today. Gain $26 revenue and 1 reputation.", effect:{ nextRevenue:26, reputation:1 } },
-  { id:"trend-watch", name:"Trend Watch", category:"Community", cost:1, description:"Notice what customers are asking for. Gain 2 reach and draw 1 card.", effect:{ reach:2, draw:1 } },
-  { id:"referral-drive", name:"Referral Drive", category:"Marketing", cost:2, description:"Reward customers for bringing friends. Gain 3 reach and $5 recurring revenue.", effect:{ reach:3, recurring:5 } },
-  { id:"early-invoice", name:"Early Invoice", category:"Finance", cost:0, description:"Collect a payment that's already due. Gain $16 and 1 energy.", effect:{ cash:16, energy:1 } },
-  { id:"reinvest-returns", name:"Reinvest Returns", category:"Finance", cost:2, description:"Spend $16 to improve future earning power. Gain 2 reach and 2 quality.", effect:{ cashCost:16, reach:2, quality:2 } },
-  { id:"smart-budget", name:"Smart Budget", category:"Finance", cost:1, description:"Trim waste without cutting quality. Reduce daily costs by $5 this week.", effect:{ discount:5, efficiency:1 } },
-  { id:"staff-huddle", name:"Staff Huddle", category:"Operations", cost:1, description:"Get everyone moving in the same direction. Gain 1 efficiency and 1 capacity, plus 1 energy.", effect:{ efficiency:1, capacity:1, energy:1 } },
-  { id:"customer-survey", name:"Customer Survey", category:"Community", cost:1, description:"Ask what people actually want. Gain 2 reputation and 2 quality.", effect:{ reputation:2, quality:2 } },
-  { id:"premium-packaging", name:"Premium Packaging", category:"Product", cost:2, description:"Make the experience feel worth more. Gain 3 quality and 2 reputation.", effect:{ quality:3, reputation:2 } },
-  { id:"flash-special", name:"Flash Special", category:"Marketing", cost:1, description:"Create a short burst of demand. Gain $20 revenue and 2 reach.", effect:{ nextRevenue:20, reach:2 } },
-  { id:"supplier-terms", name:"Supplier Terms", category:"Finance", cost:2, description:"Negotiate a better deal. Reduce daily costs by $4 and gain $8.", effect:{ discount:4, cash:8 } },
-  { id:"backup-plan", name:"Backup Plan", category:"Operations", cost:1, description:"Prepare for a rough day. Gain 2 shield and 1 efficiency.", effect:{ shield:2, efficiency:1 } },
-  { id:"press-feature", name:"Press Feature", category:"Community", cost:2, description:"A good story travels. Gain 4 reputation and 2 reach.", effect:{ reputation:4, reach:2 } },
-  { id:"limited-run", name:"Limited Run", category:"Product", cost:2, description:"Make a small batch feel special. Gain 2 quality and $22 extra revenue.", effect:{ quality:2, nextRevenue:22 } },
-  { id:"after-hours", name:"After-hours Orders", category:"Marketing", cost:2, description:"Use quiet hours to pick up extra work. Gain $15 and $7 recurring revenue.", effect:{ cash:15, recurring:7 } },
-  { id:"price-review", name:"Price Review", category:"Finance", cost:1, description:"Price your work with confidence. Gain $18 and 2 quality.", effect:{ cash:18, quality:2 } },
-  { id:"team-cross-train", name:"Cross-train the Team", category:"Operations", cost:2, description:"More people can handle more tasks. Gain 2 efficiency and 1 capacity.", effect:{ efficiency:2, capacity:1 } },
-  { id:"brand-refresh", name:"Brand Refresh", category:"Community", cost:2, description:"Make your business easier to remember. Gain 3 reputation and 1 reach.", effect:{ reputation:3, reach:1 } },
-  { id:"repeat-order", name:"Repeat Order System", category:"Product", cost:2, description:"Make the next purchase easier. Gain 3 recurring revenue and 1 capacity.", effect:{ recurring:3, capacity:1 } }
+  {id:"market-teaser",name:"Market Teaser",category:"Marketing",rarity:"common",cost:1,summary:"+2 Leads",description:"Create two Leads. Leads power Product cards and sales combos.",flavor:"First slot: create one extra Lead.",effect:{leads:2},positionBonus:{slot:0,effect:{leads:1}}},
+  {id:"referral-codes",name:"Referral Codes",category:"Marketing",rarity:"common",cost:1,summary:"Turn 2 Loyalty into 2 Leads",description:"Convert up to two Loyalty into Leads. If played after Community, create one more Lead.",flavor:"A small network can create a lot of demand.",effect:{convertLoyaltyToLeads:2},pairBonus:{afterCategory:"Community",effect:{leads:1}}},
+  {id:"coupon-drop",name:"Coupon Drop",category:"Marketing",rarity:"rare",cost:2,summary:"Spend up to 2 Leads for $9 each",description:"Turn up to two Leads into immediate sales. Your next Product card gains another $8 sales.",flavor:"A quick sale can set up a better offer.",effect:{spendLeads:{max:2,cashEach:9},special:"couponDrop"}},
+  {id:"retargeting-pixel",name:"Retargeting Pixel",category:"Marketing",rarity:"epic",cost:2,summary:"Prime your next Product card",description:"Your next Product card gains $8 sales per Lead it consumes, and returns one spent Lead to your supply.",flavor:"Bring interested customers back.",effect:{special:"retargetingPixel"}},
+  {id:"cross-promotion",name:"Cross-Promotion",category:"Marketing",rarity:"rare",cost:3,summary:"Repeat half of the last token gain",description:"Copy half of the Leads, Loyalty, Work Orders, or Stock created by the previous card.",flavor:"Works best immediately after a setup card.",effect:{special:"crossPromotion"}},
+
+  {id:"prep-station",name:"Prep Station",category:"Operations",rarity:"common",cost:1,summary:"+2 Work Orders",description:"Create two Work Orders. Each Work Order reduces the next Product card's energy cost by one.",flavor:"Second slot: create one extra Work Order.",effect:{workOrders:2},positionBonus:{slot:1,effect:{workOrders:1}}},
+  {id:"batch-scheduler",name:"Batch Scheduler",category:"Operations",rarity:"rare",cost:2,summary:"Set up a two-card sequence",description:"Look at your next two played cards. Different categories refund one energy. Matching categories generate $15.",flavor:"Plan the next two slots carefully.",effect:{special:"batchScheduler"}},
+  {id:"inventory-buffer",name:"Inventory Buffer",category:"Operations",rarity:"common",cost:2,summary:"+2 Stock",description:"Create two Stock. Each Stock consumed by a Product card adds $9 sales and waives $5 of its cash cost.",flavor:"If left unplayed, keep one extra Stock.",effect:{stock:2},unplayedBonus:{stock:1}},
+  {id:"cross-training",name:"Cross-Training",category:"Operations",rarity:"epic",cost:3,summary:"Double your next category chain",description:"Your next category-combination bonus triggers twice. The second trigger is at half strength.",flavor:"Set this up before a strong sequence.",effect:{special:"crossTraining"}},
+  {id:"lean-process",name:"Lean Process",category:"Operations",rarity:"rare",cost:2,summary:"Save $4 per new category",description:"Each different category played after this card reduces today's operating costs by $4, up to $12.",flavor:"Place it early to support a varied plan.",effect:{special:"leanProcess"}},
+
+  {id:"preorder-batch",name:"Preorder Batch",category:"Product",rarity:"rare",cost:2,summary:"Spend up to 2 Leads for $16 and $3 recurring each",description:"Turn up to two Leads into $16 cash and $3 daily recurring revenue each. After Marketing, gain another $8 cash.",flavor:"Demand first, production second.",effect:{spendLeads:{max:2,cashEach:16,recurringEach:3}},pairBonus:{afterCategory:"Marketing",effect:{cash:8}}},
+  {id:"subscription-box",name:"Subscription Box",category:"Product",rarity:"epic",cost:3,summary:"Spend up to 2 Loyalty for $5 recurring each",description:"Convert up to two Loyalty into $5 daily recurring revenue each. After Community, gain one extra Loyalty before conversion.",flavor:"Built for customers who return.",effect:{spendLoyalty:{max:2,recurringEach:5}},pairBonus:{afterCategory:"Community",effect:{loyalty:1}}},
+  {id:"bundle-builder",name:"Bundle Builder",category:"Product",rarity:"rare",cost:2,summary:"Reward a Marketing or Operations setup",description:"After Marketing, spend one Lead for $18 sales. After Operations, spend one Work Order to reduce the next card's cost by one energy.",flavor:"Its effect depends on the card before it.",effect:{special:"bundleBuilder"}},
+  {id:"limited-drop",name:"Limited Drop",category:"Product",rarity:"epic",cost:3,summary:"Spend all Leads for $12 sales each",description:"Convert every Lead into $12 sales. Spending at least two Leads also creates two Loyalty. Fourth slot: gain another $6 per Lead.",flavor:"A strong final move for a prepared sequence.",effect:{special:"limitedDrop"},positionBonus:{slot:3,effect:{special:"limitedDropFourth"}}},
+  {id:"aftercare-kit",name:"Aftercare Kit",category:"Product",rarity:"common",cost:1,summary:"Boost the next 2 cash cards",description:"The next two cards that generate cash also add $5 daily recurring revenue each.",flavor:"Follow up after a sale.",effect:{special:"aftercareKit"}},
+
+  {id:"supplier-credit",name:"Supplier Credit",category:"Finance",rarity:"common",cost:1,summary:"Make your next cash cost free",description:"Waive the next card's cash cost. If unused by day close, collect $10.",flavor:"First slot: also gain $5 cash.",effect:{special:"supplierCredit"},positionBonus:{slot:0,effect:{cash:5}}},
+  {id:"reserve-account",name:"Reserve Account",category:"Finance",rarity:"rare",cost:2,summary:"Set aside $15 in reserve",description:"Build a $15 reserve. Each later Operations card adds $5. At day close, release the reserve with a 20% bonus.",flavor:"Fourth slot: add another $15 to the reserve.",effect:{special:"reserveAccount"},positionBonus:{slot:3,effect:{reserve:15}}},
+  {id:"dynamic-pricing",name:"Dynamic Pricing",category:"Finance",rarity:"epic",cost:2,summary:"+$6 per Lead spent by your next Product",description:"Your next Product card gains $6 sales for every Lead it consumes. After Marketing, prime it with one extra Lead.",flavor:"Demand makes the price stronger.",effect:{special:"dynamicPricing"},pairBonus:{afterCategory:"Marketing",effect:{leads:1}}},
+  {id:"invoice-factoring",name:"Invoice Factoring",category:"Finance",rarity:"epic",cost:3,summary:"Convert recurring income into cash",description:"Gain five times your daily recurring revenue immediately, then lose that recurring income for the rest of the week.",flavor:"Play alone: collect an extra $20.",effect:{special:"invoiceFactoring"},soloBonus:{cash:20}},
+  {id:"profit-share",name:"Profit Share",category:"Finance",rarity:"legendary",cost:4,summary:"Earn 15% of later card cash",description:"If three different categories resolve after this card, earn 15% of their combined card-generated cash. Fourth slot: add $10 to the payout.",flavor:"A costly card that rewards a complete sequence.",effect:{special:"profitShare"},positionBonus:{slot:3,effect:{profitShareBonus:10}}},
+
+  {id:"customer-club",name:"Customer Club",category:"Community",rarity:"common",cost:1,summary:"+2 Loyalty",description:"Create two Loyalty. If this card remains unplayed, gain $2 daily recurring revenue.",flavor:"Loyal customers keep coming back.",effect:{loyalty:2},unplayedBonus:{recurring:2}},
+  {id:"review-wall",name:"Review Wall",category:"Community",rarity:"rare",cost:1,summary:"Prepare your next Marketing or Product card",description:"Your next Marketing card creates two Leads. Your next Product card creates one Loyalty. First slot: gain one Shield.",flavor:"A strong reputation improves the next offer.",effect:{special:"reviewWall"},positionBonus:{slot:0,effect:{shield:1}}},
+  {id:"service-recovery",name:"Service Recovery",category:"Community",rarity:"rare",cost:2,summary:"+2 Shield",description:"Gain two Shield to block rival cash or reputation pressure. If left unplayed, gain one extra Shield.",flavor:"Keep it ready for a rough day.",effect:{shield:2},unplayedBonus:{shield:1}},
+  {id:"neighbourhood-market",name:"Neighbourhood Market",category:"Community",rarity:"epic",cost:3,summary:"Different categories create Loyalty",description:"Each different category played after this card creates one Loyalty. Three different categories also earn $25 at day close.",flavor:"Play it before a varied sequence. Alone: gain two Reputation.",effect:{special:"neighbourhoodMarket"},soloBonus:{reputation:2}},
+  {id:"referral-network",name:"Referral Network",category:"Community",rarity:"legendary",cost:3,summary:"Product Leads also create Loyalty",description:"Every Lead spent by a Product card after this also creates Loyalty. When you reach two Loyalty this way, gain $8 daily recurring revenue.",flavor:"A network that feeds itself.",effect:{special:"referralNetwork"}}
 ];
 
-
-
-/* Balance layer. Keep card definitions above readable; tune costs and effects here. */
-const CARD_TUNING = {
-  "neighbourhood-flyers": {cost:2,effect:{reach:2,nextRevenue:8}},
-  "word-of-mouth": {cost:2,effect:{reputation:2,nextRevenue:6}},
-  "loyalty-stamps": {cost:3,effect:{recurring:3,reputation:1}},
-  "community-board": {cost:1,effect:{reputation:1,reach:1}},
-  "quick-menu": {cost:2,effect:{quality:2,nextRevenue:5}},
-  "tidy-routine": {cost:1,effect:{efficiency:2}},
-  "bulk-order": {cost:2,effect:{cashCost:10,discount:4}},
-  "cash-flow-map": {cost:2,effect:{cash:14,efficiency:1}},
-  "local-partnership": {cost:3,effect:{reach:2,recurring:4}},
-  "welcome-bundle": {cost:3,effect:{reach:3,nextRevenue:12}},
-  "customer-care": {cost:1,effect:{reputation:2}},
-  "service-standard": {cost:2,effect:{quality:2,efficiency:1}},
-  "craft-showcase": {cost:3,effect:{reach:2,quality:2}},
-  "signature-release": {cost:3,effect:{quality:3,nextRevenue:10}},
-  "prototype-lab": {cost:3,effect:{quality:3,capacity:1}},
-  "quality-check": {cost:2,effect:{quality:2,cash:5}},
-  "process-board": {cost:1,effect:{efficiency:2}},
-  "batch-work": {cost:2,effect:{capacity:1,cash:8}},
-  "tool-library": {cost:2,effect:{cashCost:8,efficiency:3}},
-  "preorder-window": {cost:2,effect:{cash:18,recurring:2}},
-  "social-campaign": {cost:3,effect:{reach:4}},
-  "launch-event": {cost:3,effect:{nextRevenue:18,reputation:1}},
-  "trend-watch": {cost:2,effect:{reach:2,nextRevenue:7}},
-  "referral-drive": {cost:3,effect:{reach:3,recurring:3}},
-  "early-invoice": {cost:1,effect:{cash:12,energy:1}},
-  "reinvest-returns": {cost:3,effect:{cashCost:12,reach:2,quality:2}},
-  "smart-budget": {cost:2,effect:{discount:4,efficiency:1}},
-  "staff-huddle": {cost:2,effect:{efficiency:1,capacity:1,energy:1}},
-  "customer-survey": {cost:2,effect:{reputation:2,quality:1}},
-  "premium-packaging": {cost:3,effect:{quality:3,reputation:2}},
-  "flash-special": {cost:2,effect:{nextRevenue:15,reach:1}},
-  "supplier-terms": {cost:2,effect:{discount:4,cash:8}},
-  "backup-plan": {cost:1,effect:{shield:2,efficiency:1}},
-  "press-feature": {cost:3,effect:{reputation:3,reach:2}},
-  "limited-run": {cost:3,effect:{quality:2,nextRevenue:16}},
-  "after-hours": {cost:2,effect:{cash:10,recurring:5}},
-  "price-review": {cost:2,effect:{cash:12,quality:1}},
-  "team-cross-train": {cost:3,effect:{efficiency:2,capacity:1}},
-  "brand-refresh": {cost:2,effect:{reputation:2,reach:1}},
-  "repeat-order": {cost:3,effect:{recurring:3,capacity:1}}
-};
-CARDS.forEach(card => {
-  const tuned = CARD_TUNING[card.id];
-  if (tuned) {
-    card.cost = tuned.cost;
-    card.effect = tuned.effect;
-  }
-});
-
-/* Play order matters. The second category receives the listed chain bonus. */
+/* General category chains are useful, but the card-specific triggers do most of the work. */
 const CATEGORY_CHAINS = {
-  "Community>Marketing": {label:"Local buzz",detail:"Neighbourhood trust brings new customers.",effect:{reach:1,nextRevenue:8}},
-  "Marketing>Product": {label:"Demand meets quality",detail:"Turn fresh attention into stronger sales.",effect:{quality:1,nextRevenue:10}},
-  "Product>Marketing": {label:"Showcase launch",detail:"A better offer gives the campaign more pull.",effect:{reach:2}},
-  "Finance>Operations": {label:"Lean investment",detail:"Use cash planning to improve the workflow.",effect:{efficiency:2}},
-  "Operations>Finance": {label:"Waste-free cashflow",detail:"Efficient operations unlock extra savings.",effect:{cash:10,discount:2}},
-  "Marketing>Community": {label:"Customer connection",detail:"New attention becomes lasting trust.",effect:{reputation:2}},
-  "Community>Product": {label:"Made for regulars",detail:"Customer feedback improves the offer.",effect:{quality:2}},
-  "Product>Finance": {label:"Premium pricing",detail:"A stronger product supports higher returns.",effect:{cash:12}},
-  "Finance>Marketing": {label:"Funded campaign",detail:"Put the budget behind customer growth.",effect:{reach:2}},
-  "Operations>Product": {label:"Consistent quality",detail:"A reliable process improves the product.",effect:{quality:1,capacity:1}}
+  "Community>Marketing": {label:"Local buzz",detail:"Loyal customers create new demand.",effect:{leads:1}},
+  "Marketing>Product": {label:"Demand meets quality",detail:"Turn attention into a stronger offer.",effect:{nextRevenue:12}},
+  "Product>Marketing": {label:"Showcase launch",detail:"A strong offer makes the campaign more effective.",effect:{reach:1}},
+  "Finance>Operations": {label:"Lean investment",detail:"Use better planning to improve the workflow.",effect:{discount:3}},
+  "Operations>Finance": {label:"Waste-free cashflow",detail:"Efficient work unlocks savings.",effect:{cash:8}},
+  "Marketing>Community": {label:"Customer connection",detail:"New attention becomes lasting trust.",effect:{reputation:1}},
+  "Community>Product": {label:"Made for regulars",detail:"Customer feedback improves the offer.",effect:{loyalty:1}},
+  "Product>Finance": {label:"Premium pricing",detail:"A stronger product supports higher returns.",effect:{cash:10}},
+  "Finance>Marketing": {label:"Funded campaign",detail:"Put the budget behind customer growth.",effect:{leads:1}},
+  "Operations>Product": {label:"Consistent quality",detail:"A reliable process improves the product.",effect:{quality:1}}
 };
 
 const BUSINESSES = [
