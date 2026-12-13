@@ -462,3 +462,63 @@ p{line-height:1.6}
  .draw-button{padding:7px 8px;gap:5px}
  .draw-button small{display:none}
 }
+
+
+/* Card rarity, stockpile, resource and tutorial layers */
+.rarity-tag{display:inline-flex;align-items:center;border-radius:20px;padding:4px 7px;font-size:7px;font-weight:900;letter-spacing:.55px;text-transform:uppercase;background:#eef0e8;color:#829080;white-space:nowrap}
+.rarity-common{background:#edf0e8;color:#7d8b7a}
+.rarity-rare{background:#e4edf5;color:#6d8ba7}
+.rarity-epic{background:#eee5f5;color:#9477ae}
+.rarity-legendary{background:#f7edd3;color:#a98a48}
+.hand-card .card-top{flex-wrap:wrap}
+.hand-card .rarity-tag{margin-left:auto}
+.hand-card .card-impact{font-size:12px;line-height:1.4}
+.hand-card .card-flavor{font-size:9px;line-height:1.35}
+.replace-choice{border:2px dashed #d58f79!important;background:#fff8f1!important;box-shadow:0 0 0 4px rgba(213,143,121,.13)}
+.draw-instruction{font-size:10px;font-weight:800;color:#9b806b;padding:8px 10px;border-radius:12px;background:#f7eee4}
+.resource-bar{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px}
+.resource-chip{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:#f0eee4;border:1px solid #e5e0d2}
+.resource-chip small{font-size:9px;color:#8d988a}
+.resource-chip strong{font-size:11px;color:#627b66}
+.deck-open-button{width:100%;margin-top:12px;padding:10px 13px;font-size:11px}
+.deck-viewer-backdrop{position:fixed;inset:0;z-index:120;background:rgba(40,48,43,.4);backdrop-filter:blur(6px);display:grid;place-items:center;padding:18px;animation:fadeIn .18s ease both}
+.deck-viewer{width:min(720px,100%);max-height:88vh;overflow:auto;background:#fffdf8;border:1px solid #e7dfd0;border-radius:24px;padding:22px;box-shadow:0 25px 70px rgba(38,48,40,.24)}
+.deck-viewer-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.deck-viewer-head h2{font-size:26px;margin:4px 0 0}
+.deck-viewer-summary{font-size:10px;color:#8c988c;margin:10px 0 16px}
+.deck-zone{padding:14px 0;border-top:1px solid #eee8dc}
+.deck-zone h3{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin:0 0 10px}
+.deck-zone h3 span{font-size:10px;color:#9aa194}
+.deck-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.deck-list-card{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:7px;background:#f8f5ed;border:1px solid #eee7d9;border-radius:12px;padding:9px;min-width:0}
+.deck-list-card .category-tag{font-size:7px}
+.deck-list-card .rarity-tag{font-size:6px;padding:4px}
+.deck-list-card strong{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deck-list-card small{grid-column:3;font-size:8px;color:#9aa091}
+.empty-zone{font-size:10px;color:#a0a397;background:#f8f5ed;border-radius:10px;padding:12px;margin:0}
+.passive-list{display:grid;gap:8px}
+.passive-mini{display:flex;align-items:center;gap:8px;font-size:9px;color:#6d806f}
+.passive-mini strong{font-size:10px}
+.passive-reveal{max-width:440px;margin:0 auto;text-align:center;background:#fffdf8;border:1px solid #e5dece;border-radius:25px;padding:28px;box-shadow:var(--shadow);animation:passiveReveal .45s cubic-bezier(.2,.8,.2,1) both}
+.passive-reveal-top{display:flex;justify-content:space-between;align-items:center}
+.passive-type{font-size:8px;font-weight:900;letter-spacing:1px;color:#a2a093}
+.passive-icon{width:58px;height:58px;border-radius:20px;background:#e9efdf;color:#7b977e;display:grid;place-items:center;margin:18px auto;font-size:28px}
+.passive-reveal h3{font-size:22px;margin:0 0 8px}
+.passive-reveal p{font-size:12px;color:#859085;margin:0}
+@keyframes passiveReveal{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+/* Guided first-day interaction */
+.tutorial-shield{position:fixed;inset:0;z-index:80;background:rgba(37,47,40,.52);backdrop-filter:blur(2px)}
+.tutorial-panel{position:fixed;z-index:102;top:16px;left:50%;transform:translateX(-50%);width:min(700px,calc(100% - 28px));margin:0;padding:16px 19px;box-shadow:0 18px 45px rgba(40,50,41,.2)}
+.tutorial-panel .tutorial-actions{min-height:30px}
+.tutorial-panel .tutorial-actions button{white-space:nowrap}
+.tutorial-focus{position:relative!important;z-index:101!important;box-shadow:0 0 0 9999px rgba(37,47,40,.52),0 12px 28px rgba(37,47,40,.16)!important;border-color:#98b49a!important}
+.tutorial-focus .field-slot{cursor:pointer}
+body:has(.tutorial-shield){overflow:hidden}
+@media(max-width:600px){
+ .tutorial-panel{top:9px;padding:13px 14px}
+ .tutorial-panel .tutorial-copy p{font-size:10px}
+ .deck-viewer{padding:15px;border-radius:19px}
+ .deck-list{grid-template-columns:1fr}
+ .deck-list-card{grid-template-columns:auto auto minmax(0,1fr)}
+}
