@@ -357,6 +357,7 @@ function drawExtraCard() {
   state.energy-=cost;
   state.extraDrawCount+=1;
   drawCards(1);
+  if(state.tutorialActive&&state.tutorialStep===2)state.tutorialStep=3;
   render();
 }
 function applyCardEffect(effect,scale) {
