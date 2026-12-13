@@ -698,7 +698,7 @@ function renderHandCard(id){
  const card=getCard(id),category=CATEGORIES[card.category],selected=state.selectedCardId===id,replacing=state.drawSwapPending;
  return '<button class="business-card hand-card '+cardRarityClass(card)+' '+(selected?'selected':'')+(replacing?' replace-choice':'')+'" draggable="'+(!replacing)+'" data-action="select-card" data-card="'+id+'" data-drag-kind="hand">'+
   '<div class="card-top"><span class="category-tag '+category.tone+'">'+card.category+'</span><span class="card-cost">'+card.cost+'</span></div>'+
-  '<div class="card-symbol">'+categorySymbols[card.category]+'</div><h4>'+escapeHtml(card.name)+'</h4><p class="card-impact">'+escapeHtml(cardImpactText(card))+'</p><p class="card-flavor">'+escapeHtml(cardFlavor(card))+'</p>'+
+  '<div class="card-symbol">'+categorySymbols[card.category]+'</div><h4>'+escapeHtml(card.name)+'</h4><p class="card-impact">'+escapeHtml(cardImpactText(card))+'</p><p class="card-description">'+escapeHtml(card.description||"")+'</p><p class="card-flavor">'+escapeHtml(cardFlavor(card))+'</p>'+
   '<div class="card-bottom"><span class="card-play-hint">'+(replacing?"CHOOSE TO REPLACE":"READY TO PLAY")+'</span></div></button>';
 }
 function renderDeckCard(id){
@@ -750,7 +750,7 @@ function renderPlayfield(){
 function renderDailyDraft(){
  const offers=state.dailyOffer.map(id=>{const card=getCard(id),cat=CATEGORIES[card.category];
   return '<button class="business-card daily-offer-card '+cardRarityClass(card)+'" data-action="choose-daily-card" data-card="'+id+'"><div class="card-top"><span class="category-tag '+cat.tone+'">'+card.category+'</span><span class="card-cost">'+card.cost+'</span></div>'+
-  '<div class="card-symbol">'+categorySymbols[card.category]+'</div><h4>'+escapeHtml(card.name)+'</h4><p class="card-impact">'+escapeHtml(cardImpactText(card))+'</p><p class="card-flavor">'+escapeHtml(cardFlavor(card))+'</p>'+
+  '<div class="card-symbol">'+categorySymbols[card.category]+'</div><h4>'+escapeHtml(card.name)+'</h4><p class="card-impact">'+escapeHtml(cardImpactText(card))+'</p><p class="card-description">'+escapeHtml(card.description||"")+'</p><p class="card-flavor">'+escapeHtml(cardFlavor(card))+'</p>'+
   '<div class="card-bottom"><span class="card-play-hint">ADD TO DECK</span></div></button>';
  }).join("");
  return renderTopline()+'<div class="daily-draft-wrap"><div class="section-head"><span class="eyebrow">DAILY CARD PICK · DAY '+state.day+'</span><h2>Choose one card.</h2></div><div class="daily-offer-grid">'+offers+'</div><div class="daily-skip"><button class="soft-button" data-action="skip-daily-card">Skip</button></div></div>';
