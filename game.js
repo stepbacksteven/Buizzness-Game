@@ -776,14 +776,11 @@ function renderWeekResult() {
     renderStatBattle()+'<div class="day-ledger panel"><h3>Company value through the week</h3><div class="ledger-grid">'+ledger+'</div></div>'+
     '<div class="button-row" style="justify-content:center;margin-top:20px"><button class="'+(won?'primary-button':'secondary-button')+'" data-action="'+(won?'week-continue':'restart')+'">'+actionLabel+'</button></div></div>';
   animateStatBattle();
-}function renderReward() {
-  const cards = state.rewardCards.map(id=>{
-    const card=getCard(id);
-    const cat=CATEGORIES[card.category];
-    const owned=state.deck.includes(id);
-    return '<button class="business-card" data-action="take-reward" data-card="'+id+'"><div class="card-top"><span class="category-tag '+cat.tone+'">'+card.category+'</span><span class="card-cost">'+card.cost+'</span></div><div class="card-symbol">'+categorySymbols[card.category]+'</div><h4>'+escapeHtml(card.name)+'</h4><p class="card-description">'+escapeHtml(card.description)+'</p><div class="card-bottom"><span class="card-level">'+(owned?"OWNED · UPGRADE":"NEW CARD")+'</span><span class="card-play-hint">CHOOSE</span></div></button>';
-  }).join("");
-  screen.innerHTML = '<div class="reward-layout"><div class="section-head"><span class="eyebrow">WEEK '+state.week+' CLEARED</span><h2>Your business is growing.</h2><p>Choose one card to add to your deck. If you already own it, the card gains a level immediately.</p></div><div class="reward-grid">'+cards+'</div><div class="reward-choice">Your deck contains '+state.deck.length+' cards. Card levels also increase every three plays.</div></div>';
+}function renderPassiveReward(){
+ const passive=state.weekPassive;if(!passive)return "";
+ return '<div class="reward-layout passive-reward-layout"><div class="section-head"><span class="eyebrow">WEEK '+state.week+' CLEARED</span><h2>Permanent upgrade acquired.</h2><p>This randomly selected upgrade stays active for the rest of this run.</p></div>'+
+ '<div class="passive-reveal"><div class="passive-reveal-top">'+passiveMarkup(passive)+'<span class="passive-type">PASSIVE UPGRADE</span></div><div class="passive-icon">✦</div><h3>'+escapeHtml(passive.name)+'</h3><p>'+escapeHtml(passive.description)+'</p></div>'+
+ '<div class="button-row" style="justify-content:center;margin-top:22px"><button class="primary-button" data-action="passive-continue">Continue</button></div></div>';
 }
 function renderFinalIntro() {
   const list = state.defeatedModifiers.map(m=>'<span class="pill" style="margin:4px">'+escapeHtml(m.label)+'</span>').join("");
@@ -803,13 +800,14 @@ function render() {
   if(state.phase==="game"||state.phase==="resolving")renderGame();
   if(state.phase==="dayResult")renderDayResult();
   if(state.phase==="weekResult")renderWeekResult();
-  if(state.phase==="reward")renderReward();
+  if(state.phase==="passiveReward")renderPassiveReward();
   if(state.phase==="finalIntro")renderFinalIntro();
   if(state.phase==="victory")renderVictory();
   if(state.phase==="gameOver")renderGameOver();
 }function handleAction(event) {
   const target=event.target.closest("[data-action]");if(!target)return;
   const action=target.dataset.action;
+  if(state.tutorialActive&&!["select-card","field-slot","remove-field-card","tutorial-next","end-day"].includes(action))return;
   if(action==="start"){selectedClassId=CLASSES[0].id;state.phase="class";render();return;}
   if(action==="select-class"){selectedClassId=target.dataset.class;render();return;}
   if(action==="begin-wheel"){state.starterCards=[];state.wheelNoise=[];state.wheelSpinning=false;state.wheelRevealing=false;state.phase="wheel";render();return;}
@@ -821,18 +819,20 @@ function render() {
     wheelTimer=setTimeout(()=>{state.wheelRevealing=false;render();},1050);return;
   }
   if(action==="take-starters"){if(state.starterCards.length===3&&!state.wheelRevealing)startRun();return;}
-  if(action==="select-card"){if(state.phase!=="game"||state.processing)return;const id=target.dataset.card;state.selectedCardId=state.selectedCardId===id?null:id;render();return;}
+  if(action==="select-card"){if(state.phase!=="game"||state.processing)return;const id=target.dataset.card;if(state.drawSwapPending){replaceWithStockpileCard(id);return;}state.selectedCardId=state.selectedCardId===id?null:id;render();return;}
   if(action==="field-slot"){if(state.phase!=="game"||state.processing)return;if(state.selectedCardId)queueCard(state.selectedCardId,Number(target.dataset.slot));return;}
   if(action==="remove-field-card"){removeFieldCard(Number(target.dataset.index));return;}
   if(action==="choose-daily-card"){completeDailyDraft(target.dataset.card);return;}
   if(action==="skip-daily-card"){completeDailyDraft(null);return;}
   if(action==="draw-card"){drawExtraCard();return;}
-  if(action==="tutorial-next"){if(state.tutorialStep>=4)state.tutorialActive=false;else state.tutorialStep+=1;render();return;}
-  if(action==="skip-tutorial"){state.tutorialActive=false;render();return;}
+  if(action==="cancel-draw"){state.drawSwapPending=false;render();return;}
+  if(action==="view-deck"){if(!state.tutorialActive){state.deckViewerOpen=true;render();}return;}
+  if(action==="close-deck"){state.deckViewerOpen=false;render();return;}
+  if(action==="tutorial-next"){if(state.tutorialStep>=3)return;state.tutorialStep+=1;render();return;}
   if(action==="end-day"){closeDay();return;}
   if(action==="next-day"){advanceDay();return;}
   if(action==="week-continue"){continueWeek();return;}
-  if(action==="take-reward"){takeReward(target.dataset.card);return;}
+  if(action==="passive-continue"){takePassiveReward();return;}
   if(action==="start-final"){setupFinalBoss();return;}
   if(action==="endless"){startEndless();return;}
   if(action==="restart"){restartRun();return;}
@@ -841,10 +841,10 @@ function render() {
   if (wheelTimer) clearTimeout(wheelTimer);
   state.phase="menu";
   state.week=1;state.day=1;state.classId=null;state.classDef=null;state.stats=null;state.cash=0;
-  state.deck=[];state.hand=[];state.mastery={};state.playCounts={};state.starterCards=[];
+  state.deck=[];state.hand=[];state.passives=[];state.weekPassive=null;state.playCounts={};state.starterCards=[];state.resources={leads:0,loyalty:0,workOrders:0,stock:0,reserve:0};state.flags={};state.dayPlayedCards=[];
   state.bosses=[];state.boss=null;state.rival=null;state.activeModifiers=[];state.defeatedModifiers=[];
-  state.event=null;state.dayResults=[];state.weekResults=[];state.rewardCards=[];state.endless=false;state.isFinalBoss=false;
-  state.recurring=0;state.discount=0;state.shield=0;state.extraDrawCount=0;state.firstDayPending=false;state.tutorialActive=false;state.tutorialStep=0;state.wheelSpinning=false;state.wheelRevealing=false;state.wheelNoise=[];state.playfield=[null,null,null,null];state.dailyOffer=[];state.selectedCardId=null;state.processing=false;state.resolveIndex=-1;state.resolvedCount=0;state.lastPlayedCardCategory=null;selectedClassId=CLASSES[0].id;
+  state.event=null;state.dayResults=[];state.weekResults=[];state.endless=false;state.isFinalBoss=false;
+  state.recurring=0;state.discount=0;state.shield=0;state.extraDrawCount=0;state.drawSwapPending=false;state.deckViewerOpen=false;state.tutorialActive=false;state.tutorialStep=0;state.wheelSpinning=false;state.wheelRevealing=false;state.wheelNoise=[];state.playfield=[null,null,null,null];state.dailyOffer=[];state.selectedCardId=null;state.processing=false;state.resolveIndex=-1;state.resolvedCount=0;state.lastPlayedCardCategory=null;selectedClassId=CLASSES[0].id;
   render();
 }
 screen.addEventListener("click",handleAction);
