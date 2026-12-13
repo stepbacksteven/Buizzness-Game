@@ -631,17 +631,18 @@ function renderDailyDraft() {
 function renderTutorial() {
   if(!state.tutorialActive)return "";
   const steps=[
-    {kicker:"FIRST DAY · 1 / 4",title:"Place a card",body:"Choose one of your three opening cards and place it in any numbered slot."},
-    {kicker:"FIRST DAY · 2 / 4",title:"Plan the order",body:"Cards resolve from slot 1 to slot 4. Empty slots are skipped. Some category pairs create extra effects when played in sequence."},
-    {kicker:"FIRST DAY · 3 / 4",title:"Draw for another option",body:"Each extra card draw costs more energy than the last. Your first draw costs 1 energy, the second costs 2, and the third costs 3."},
-    {kicker:"FIRST DAY · 4 / 4",title:"Close the day",body:"Your cards resolve, then your rival makes its own move. This repeats for seven days. The higher company value wins the week."}
+    {kicker:"FIRST DAY · 1 / 5",title:"Place a card",body:"You begin with the three cards from the wheel. Place one in any numbered slot. Each card uses the energy shown on its top corner."},
+    {kicker:"FIRST DAY · 2 / 5",title:"Plan the order",body:"Cards resolve from slot 1 to slot 4. Empty slots are skipped. Category pairs can trigger extra effects, so the order of your moves matters."},
+    {kicker:"FIRST DAY · 3 / 5",title:"Draw for another option",body:"Draw from your deck when you need another card. The first extra draw costs 1 energy, the second costs 2, the third costs 3, and so on."},
+    {kicker:"FIRST DAY · 4 / 5",title:"Each day changes the race",body:"Close the day to settle sales and expenses. Your rival takes its own turn too. From Day 2, choose one of two cards or skip. A random event affects both businesses from Day 4 onward."},
+    {kicker:"FIRST DAY · 5 / 5",title:"Win the week",body:"After Day 7, compare company value and business stats. Win to earn a card reward and face another rival. Lose and your run ends. After ten rivals comes the final boss."}
   ];
-  const step=steps[state.tutorialStep]||steps[3];
+  const step=steps[state.tutorialStep]||steps[4];
   const canDrawNow=availableDrawCount()>0&&energyAvailableForDraw(orderedFieldCards())>=state.extraDrawCount+1;
   let button="";
   if(state.tutorialStep===0)button='<span class="tutorial-wait">Place a card to continue</span>';
   else if(state.tutorialStep===2&&canDrawNow)button='<span class="tutorial-wait">Use Draw card to continue</span>';
-  else button='<button class="secondary-button" data-action="tutorial-next">'+(state.tutorialStep===3?"Finish":state.tutorialStep===2?"Continue":"Next")+'</button>';
+  else button='<button class="secondary-button" data-action="tutorial-next">'+(state.tutorialStep===4?"Finish":state.tutorialStep===2?"Continue":"Next")+'</button>';
   return '<div class="tutorial-panel"><div class="tutorial-copy"><span class="tutorial-kicker">'+step.kicker+'</span><h3>'+step.title+'</h3><p>'+step.body+'</p></div><div class="tutorial-actions">'+button+'<button class="soft-button" data-action="skip-tutorial">Skip</button></div></div>';
 }
 function renderGame() {
@@ -750,7 +751,7 @@ function render() {
   if(action==="choose-daily-card"){completeDailyDraft(target.dataset.card);return;}
   if(action==="skip-daily-card"){completeDailyDraft(null);return;}
   if(action==="draw-card"){drawExtraCard();return;}
-  if(action==="tutorial-next"){if(state.tutorialStep>=3)state.tutorialActive=false;else state.tutorialStep+=1;render();return;}
+  if(action==="tutorial-next"){if(state.tutorialStep>=4)state.tutorialActive=false;else state.tutorialStep+=1;render();return;}
   if(action==="skip-tutorial"){state.tutorialActive=false;render();return;}
   if(action==="end-day"){closeDay();return;}
   if(action==="next-day"){advanceDay();return;}
