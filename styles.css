@@ -612,3 +612,7 @@ body:has(.tutorial-shield){overflow:hidden}
 .slot-result.card-rarity-rare .slot-result-icon{background:#dfebf7;color:#6387a9;}
 .slot-result.card-rarity-epic .slot-result-icon{background:#e8def5;color:#8768a7;}
 .slot-result.card-rarity-legendary .slot-result-icon{background:#f2e4b6;color:#9b7b37;}
+
+.hand-card .card-description,.daily-offer-card .card-description{font-size:12px;line-height:1.4;color:#576b5c;margin:5px 0;}
+.hand-card .card-impact,.daily-offer-card .card-impact{font-size:13.5px;line-height:1.42;font-weight:750;}
+.hand-card .card-flavor,.daily-offer-card .card-flavor{font-size:11.5px;line-height:1.38;}
