@@ -1,10 +1,10 @@
 /* Content is data-driven so new cards, classes and rivals can be added without changing the game loop. */
 const CATEGORIES = {
-  Marketing: { tone: "coral", role: "Create demand and attract new customers", detail:"Marketing builds reach and creates short bursts of extra sales. It works best before Product or Community cards." },
-  Operations: { tone: "sage", role: "Lower costs and improve how work gets done", detail:"Operations increases efficiency, reduces daily expenses, and helps the business handle more work. Pair it after Finance." },
-  Product: { tone: "lavender", role: "Raise quality and increase the value of each sale", detail:"Product raises quality and creates stronger offers. Play it after Marketing to turn attention into sales." },
-  Finance: { tone: "gold", role: "Generate cash and reduce operating costs", detail:"Finance provides immediate cash, recurring income, and savings. It can set up Operations cards for extra efficiency." },
-  Community: { tone: "blue", role: "Build reputation, loyalty, and protection", detail:"Community improves reputation and customer loyalty. It sets up Marketing cards to bring in more customers." }
+  Marketing: { tone: "coral", role: "Find customers", detail:"Create Leads, then follow with Product cards to turn interest into sales." },
+  Operations: { tone: "sage", role: "Make work more efficient", detail:"Create a small number of Work Orders, reduce today's costs, and prepare Product cards." },
+  Product: { tone: "lavender", role: "Turn resources into sales", detail:"Spend Leads, Loyalty, or Stock to create sales and daily recurring income." },
+  Finance: { tone: "gold", role: "Manage your money", detail:"Create cash, recurring income, temporary reserves, and savings on today's costs." },
+  Community: { tone: "blue", role: "Keep customers and protect your business", detail:"Create Loyalty, improve Reputation, and gain Protection against rival pressure." }
 };
 
 const CLASSES = [
@@ -44,89 +44,45 @@ const CLASSES = [
 ];
 
 const CARDS = [
-  {id:"market-teaser",name:"Market Teaser",category:"Marketing",rarity:"common",cost:1,summary:"+2 Leads",description:"Create two Leads. Leads power Product cards and sales combos.",flavor:"First slot: create one extra Lead.",effect:{leads:2},positionBonus:{slot:0,effect:{leads:1}}},
-  {id:"referral-codes",name:"Referral Codes",category:"Marketing",rarity:"common",cost:1,summary:"Turn 2 Loyalty into 2 Leads",description:"Convert up to two Loyalty into Leads. If played after Community, create one more Lead.",flavor:"A small network can create a lot of demand.",effect:{convertLoyaltyToLeads:2},pairBonus:{afterCategory:"Community",effect:{leads:1}}},
-  {id:"coupon-drop",name:"Coupon Drop",category:"Marketing",rarity:"rare",cost:2,summary:"Spend up to 2 Leads for $9 each",description:"Turn up to two Leads into immediate sales. Your next Product card gains another $8 sales.",flavor:"A quick sale can set up a better offer.",effect:{spendLeads:{max:2,cashEach:9},special:"couponDrop"}},
-  {id:"retargeting-pixel",name:"Retargeting Pixel",category:"Marketing",rarity:"epic",cost:2,summary:"Prime your next Product card",description:"Your next Product card gains $8 sales per Lead it consumes, and returns one spent Lead to your supply.",flavor:"Bring interested customers back.",effect:{special:"retargetingPixel"}},
-  {id:"cross-promotion",name:"Cross-Promotion",category:"Marketing",rarity:"rare",cost:3,summary:"Repeat half of the last token gain",description:"Copy half of the Leads, Loyalty, Work Orders, or Stock created by the previous card.",flavor:"Works best immediately after a setup card.",effect:{special:"crossPromotion"}},
-
-  {id:"prep-station",name:"Prep Station",category:"Operations",rarity:"common",cost:1,summary:"+2 Work Orders",description:"Create two Work Orders. Each Work Order reduces the next Product card's energy cost by one.",flavor:"Second slot: create one extra Work Order.",effect:{workOrders:2},positionBonus:{slot:1,effect:{workOrders:1}}},
-  {id:"batch-scheduler",name:"Batch Scheduler",category:"Operations",rarity:"rare",cost:2,summary:"Set up a two-card sequence",description:"Look at your next two played cards. Different categories refund one energy. Matching categories generate $15.",flavor:"Plan the next two slots carefully.",effect:{special:"batchScheduler"}},
-  {id:"inventory-buffer",name:"Inventory Buffer",category:"Operations",rarity:"common",cost:2,summary:"+2 Stock",description:"Create two Stock. Each Stock consumed by a Product card adds $9 sales and waives $5 of its cash cost.",flavor:"If left unplayed, keep one extra Stock.",effect:{stock:2},unplayedBonus:{stock:1}},
-  {id:"cross-training",name:"Cross-Training",category:"Operations",rarity:"epic",cost:3,summary:"Double your next category chain",description:"Your next category-combination bonus triggers twice. The second trigger is at half strength.",flavor:"Set this up before a strong sequence.",effect:{special:"crossTraining"}},
-  {id:"lean-process",name:"Lean Process",category:"Operations",rarity:"rare",cost:2,summary:"Save $4 per new category",description:"Each different category played after this card reduces today's operating costs by $4, up to $12.",flavor:"Place it early to support a varied plan.",effect:{special:"leanProcess"}},
-
-  {id:"preorder-batch",name:"Preorder Batch",category:"Product",rarity:"rare",cost:2,summary:"Spend up to 2 Leads for $16 and $3 recurring each",description:"Turn up to two Leads into $16 cash and $3 daily recurring revenue each. After Marketing, gain another $8 cash.",flavor:"Demand first, production second.",effect:{spendLeads:{max:2,cashEach:16,recurringEach:3}},pairBonus:{afterCategory:"Marketing",effect:{cash:8}}},
-  {id:"subscription-box",name:"Subscription Box",category:"Product",rarity:"epic",cost:3,summary:"Spend up to 2 Loyalty for $5 recurring each",description:"Convert up to two Loyalty into $5 daily recurring revenue each. After Community, gain one extra Loyalty before conversion.",flavor:"Built for customers who return.",effect:{spendLoyalty:{max:2,recurringEach:5}},pairBonus:{afterCategory:"Community",effect:{loyalty:1}}},
-  {id:"bundle-builder",name:"Bundle Builder",category:"Product",rarity:"rare",cost:2,summary:"Reward a Marketing or Operations setup",description:"After Marketing, spend one Lead for $18 sales. After Operations, spend one Work Order to reduce the next card's cost by one energy.",flavor:"Its effect depends on the card before it.",effect:{special:"bundleBuilder"}},
-  {id:"limited-drop",name:"Limited Drop",category:"Product",rarity:"epic",cost:3,summary:"Spend all Leads for $12 sales each",description:"Convert every Lead into $12 sales. Spending at least two Leads also creates two Loyalty. Fourth slot: gain another $6 per Lead.",flavor:"A strong final move for a prepared sequence.",effect:{special:"limitedDrop"},positionBonus:{slot:3,effect:{special:"limitedDropFourth"}}},
-  {id:"aftercare-kit",name:"Aftercare Kit",category:"Product",rarity:"common",cost:1,summary:"Boost the next 2 cash cards",description:"The next two cards that generate cash also add $5 daily recurring revenue each.",flavor:"Follow up after a sale.",effect:{special:"aftercareKit"}},
-
-  {id:"supplier-credit",name:"Supplier Credit",category:"Finance",rarity:"common",cost:1,summary:"Make your next cash cost free",description:"Waive the next card's cash cost. If unused by day close, collect $10.",flavor:"First slot: also gain $5 cash.",effect:{special:"supplierCredit"},positionBonus:{slot:0,effect:{cash:5}}},
-  {id:"reserve-account",name:"Reserve Account",category:"Finance",rarity:"rare",cost:2,summary:"Set aside $15 in reserve",description:"Build a $15 reserve. Each later Operations card adds $5. At day close, release the reserve with a 20% bonus.",flavor:"Fourth slot: add another $15 to the reserve.",effect:{special:"reserveAccount"},positionBonus:{slot:3,effect:{reserve:15}}},
-  {id:"dynamic-pricing",name:"Dynamic Pricing",category:"Finance",rarity:"epic",cost:2,summary:"+$6 per Lead spent by your next Product",description:"Your next Product card gains $6 sales for every Lead it consumes. After Marketing, prime it with one extra Lead.",flavor:"Demand makes the price stronger.",effect:{special:"dynamicPricing"},pairBonus:{afterCategory:"Marketing",effect:{leads:1}}},
-  {id:"invoice-factoring",name:"Invoice Factoring",category:"Finance",rarity:"epic",cost:3,summary:"Convert recurring income into cash",description:"Gain five times your daily recurring revenue immediately, then lose that recurring income for the rest of the week.",flavor:"Play alone: collect an extra $20.",effect:{special:"invoiceFactoring"},soloBonus:{cash:20}},
-  {id:"profit-share",name:"Profit Share",category:"Finance",rarity:"legendary",cost:4,summary:"Earn 15% of later card cash",description:"If three different categories resolve after this card, earn 15% of their combined card-generated cash. Fourth slot: add $10 to the payout.",flavor:"A costly card that rewards a complete sequence.",effect:{special:"profitShare"},positionBonus:{slot:3,effect:{profitShareBonus:10}}},
-
-  {id:"customer-club",name:"Customer Club",category:"Community",rarity:"common",cost:1,summary:"+2 Loyalty",description:"Create two Loyalty. If this card remains unplayed, gain $2 daily recurring revenue.",flavor:"Loyal customers keep coming back.",effect:{loyalty:2},unplayedBonus:{recurring:2}},
-  {id:"review-wall",name:"Review Wall",category:"Community",rarity:"rare",cost:1,summary:"Prepare your next Marketing or Product card",description:"Your next Marketing card creates two Leads. Your next Product card creates one Loyalty. First slot: gain one Shield.",flavor:"A strong reputation improves the next offer.",effect:{special:"reviewWall"},positionBonus:{slot:0,effect:{shield:1}}},
-  {id:"service-recovery",name:"Service Recovery",category:"Community",rarity:"rare",cost:2,summary:"+2 Shield",description:"Gain two Shield to block rival cash or reputation pressure. If left unplayed, gain one extra Shield.",flavor:"Keep it ready for a rough day.",effect:{shield:2},unplayedBonus:{shield:1}},
-  {id:"neighbourhood-market",name:"Neighbourhood Market",category:"Community",rarity:"epic",cost:3,summary:"Different categories create Loyalty",description:"Each different category played after this card creates one Loyalty. Three different categories also earn $25 at day close.",flavor:"Play it before a varied sequence. Alone: gain two Reputation.",effect:{special:"neighbourhoodMarket"},soloBonus:{reputation:2}},
-  {id:"referral-network",name:"Referral Network",category:"Community",rarity:"legendary",cost:3,summary:"Product Leads also create Loyalty",description:"Every Lead spent by a Product card after this also creates Loyalty. When you reach two Loyalty this way, gain $8 daily recurring revenue.",flavor:"A network that feeds itself.",effect:{special:"referralNetwork"}}
+  {id:"market-teaser",name:"Market Teaser",category:"Marketing",rarity:"common",cost:1,summary:"Create 2 Leads. First slot: create 1 more.",description:"Leads are potential customers. Product cards spend them to create sales.",flavor:"Best before Preorder Batch or Limited Drop. Marketing followed by Product also spends 1 Lead for $8 extra sales.",effect:{leads:2},positionBonus:{slot:0,effect:{leads:1}}},
+  {id:"referral-codes",name:"Referral Codes",category:"Marketing",rarity:"common",cost:1,summary:"Create 1 Lead, then convert up to 1 Loyalty into another.",description:"You always get a Lead, even when you have no Loyalty to convert.",flavor:"After Community, create 1 extra Lead. Community followed by Marketing also creates 1 Lead and 1 Loyalty.",effect:{leads:1,convertLoyaltyToLeads:1},pairBonus:{afterCategory:"Community",effect:{leads:1}}},
+  {id:"coupon-drop",name:"Coupon Drop",category:"Marketing",rarity:"rare",cost:2,summary:"+$4 cash, then up to 2 Leads become $7 each.",description:"Your next Product card also gains $6 in sales. The cash effect works even when you have no Leads.",flavor:"Use Market Teaser first, then follow Coupon Drop with a Product card.",effect:{cash:4,spendLeads:{max:2,cashEach:7},special:"couponDrop"}},
+  {id:"retargeting-pixel",name:"Retargeting Pixel",category:"Marketing",rarity:"epic",cost:2,summary:"Create 1 Lead and prime your next Product card.",description:"The next Product card gains $5 sales per Lead spent and returns 1 Lead to you.",flavor:"Play before Preorder Batch or Limited Drop. Its extra Lead means the card is useful even without a Product follow-up.",effect:{leads:1,special:"retargetingPixel"}},
+  {id:"cross-promotion",name:"Cross-Promotion",category:"Marketing",rarity:"rare",cost:2,summary:"Repeat half of your last resource gain.",description:"Copies half of the last Leads, Loyalty, Work Orders, or Stock gained. If no resource was gained first, create 1 Lead.",flavor:"Play directly after Market Teaser, Customer Club, Prep Station, or Inventory Buffer.",effect:{special:"crossPromotion"}},
+  {id:"prep-station",name:"Prep Station",category:"Operations",rarity:"common",cost:1,summary:"Create 1 Work Order. Second slot: create 1 more.",description:"A Work Order reduces the next Product card's energy cost by 1. A Product card still costs at least 1 energy.",flavor:"Use before a Product card. Work Orders are capped at 2, so extra copies cannot build an unlimited discount.",effect:{workOrders:1},positionBonus:{slot:1,effect:{workOrders:1}}},
+  {id:"batch-scheduler",name:"Batch Scheduler",category:"Operations",rarity:"rare",cost:2,summary:"Set up your next 2 cards.",description:"If the next two cards have different categories, regain 1 energy. If they match, gain $10 cash.",flavor:"Choose the next two cards based on whether you need energy or cash.",effect:{special:"batchScheduler"}},
+  {id:"inventory-buffer",name:"Inventory Buffer",category:"Operations",rarity:"common",cost:1,summary:"Create 1 Stock. Unplayed: create 1 more.",description:"The next Product card consumes 1 Stock for $7 extra sales. Any Stock left at day close carries into tomorrow.",flavor:"Play before a Product card, or keep it in your hand when you want to save Stock for later.",effect:{stock:1},unplayedBonus:{stock:1}},
+  {id:"cross-training",name:"Cross-Training",category:"Operations",rarity:"epic",cost:2,summary:"Repeat your next category combo at half strength.",description:"The next category combination triggers a second time with a smaller bonus.",flavor:"Place it before a strong category pair, such as Marketing then Product or Operations then Finance.",effect:{special:"crossTraining"}},
+  {id:"lean-process",name:"Lean Process",category:"Operations",rarity:"rare",cost:2,summary:"Save $3 for each new category played after this.",description:"Each different category after this card reduces today's operating costs by $3, up to $9 total.",flavor:"Play it early, then use three different categories. The savings reset each day.",effect:{special:"leanProcess"}},
+  {id:"preorder-batch",name:"Preorder Batch",category:"Product",rarity:"rare",cost:2,summary:"+$4 cash, then up to 2 Leads become $10 each and $2 recurring.",description:"Every Lead spent also creates daily recurring revenue. After Marketing, gain another $5 cash.",flavor:"Build Leads with Marketing first. It also works without Leads because it always grants $4 cash.",effect:{cash:4,spendLeads:{max:2,cashEach:10,recurringEach:2}},pairBonus:{afterCategory:"Marketing",effect:{cash:5}}},
+  {id:"subscription-box",name:"Subscription Box",category:"Product",rarity:"epic",cost:2,summary:"+$4 cash, then up to 2 Loyalty become $4 recurring each.",description:"Turn repeat customers into income that pays every day. After Community, gain another $3 recurring revenue.",flavor:"Customer Club creates Loyalty. Community followed by Product can also turn 1 Loyalty into $2 recurring revenue.",effect:{cash:4,spendLoyalty:{max:2,recurringEach:4}},pairBonus:{afterCategory:"Community",effect:{recurring:3}}},
+  {id:"bundle-builder",name:"Bundle Builder",category:"Product",rarity:"rare",cost:2,summary:"+$5 cash, plus a bonus based on the card before it.",description:"After Marketing, spend 1 Lead for $12 sales. If you have no Lead, gain $5 sales. After Operations, spend 1 Work Order to discount your next card by 1 energy. Without a Work Order, gain $5 cash.",flavor:"Its basic cash reward always works. Marketing improves sales, while Operations prepares your next move.",effect:{cash:5,special:"bundleBuilder"}},
+  {id:"limited-drop",name:"Limited Drop",category:"Product",rarity:"epic",cost:3,summary:"+$4 sales, then turn all Leads into $9 sales each.",description:"Spend every Lead you have, up to the 6-Lead resource limit. Spending at least 2 Leads also creates 1 Loyalty. Fourth slot: gain another $4 sales per Lead.",flavor:"Build Leads first with Marketing. Save it for the final slot when possible.",effect:{nextRevenue:4,special:"limitedDrop"}},
+  {id:"aftercare-kit",name:"Aftercare Kit",category:"Product",rarity:"common",cost:1,summary:"Your next 2 cash-generating cards add $3 recurring each.",description:"The next two card effects that generate cash or extra sales also add $3 daily recurring revenue.",flavor:"Play it before Coupon Drop, Preorder Batch, or another card that generates cash or sales.",effect:{special:"aftercareKit"}},
+  {id:"supplier-credit",name:"Supplier Credit",category:"Finance",rarity:"common",cost:1,summary:"+$4 cash and $2 lower operating costs today.",description:"If played in the first slot, gain another $3 cash. Its cost savings apply to today's expenses.",flavor:"A reliable early Finance card. Finance followed by Operations also creates a Work Order and $2 more savings.",effect:{cash:4,discount:2},positionBonus:{slot:0,effect:{cash:3}}},
+  {id:"reserve-account",name:"Reserve Account",category:"Finance",rarity:"rare",cost:2,summary:"Set aside $10. Get it back with a 20% bonus.",description:"Every later Operations card adds $4 to this reserve. At day close, the full reserve returns with a 20% bonus. Fourth slot: add $10 more.",flavor:"Use before Operations. It still returns $12 at day close even without another card.",effect:{special:"reserveAccount"},positionBonus:{slot:3,effect:{reserve:10}}},
+  {id:"dynamic-pricing",name:"Dynamic Pricing",category:"Finance",rarity:"epic",cost:2,summary:"+$4 cash and +$5 sales per Lead spent by your next Product.",description:"Your next Product card gains $5 sales for every Lead it spends. After Marketing, create 1 extra Lead.",flavor:"Market Teaser or Referral Codes can prepare the Leads. The card still gives $4 cash without a follow-up.",effect:{cash:4,special:"dynamicPricing"},pairBonus:{afterCategory:"Marketing",effect:{leads:1}}},
+  {id:"invoice-factoring",name:"Invoice Factoring",category:"Finance",rarity:"epic",cost:2,summary:"Turn recurring income into 3x cash. Keep half the recurring income.",description:"Gain immediate cash equal to three times your current daily recurring revenue. You keep half of that recurring income for the rest of the run. If you have none, gain $8 cash instead.",flavor:"Best after building recurring revenue with Preorder Batch, Subscription Box, or passives. Playing it alone adds $10 cash.",effect:{special:"invoiceFactoring"},soloBonus:{cash:10}},
+  {id:"profit-share",name:"Profit Share",category:"Finance",rarity:"legendary",cost:2,summary:"+$4 cash. If 2 different categories follow, earn 25% of their cash and sales.",description:"Tracks the cash and extra sales generated by later cards. If at least 2 different categories resolve after this card, collect 25% of their combined amount at day close. First slot: add $12 to the payout.",flavor:"Place first, then play two or more cards from different categories. Its requirement now fits a normal four-slot sequence.",effect:{cash:4,special:"profitShare"},positionBonus:{slot:0,effect:{profitShareBonus:12}}},
+  {id:"customer-club",name:"Customer Club",category:"Community",rarity:"common",cost:1,summary:"Create 2 Loyalty. Unplayed: gain $3 recurring.",description:"Loyalty represents repeat customers. Spend it on Subscription Box or convert it into Leads with Referral Codes.",flavor:"Play it to build Loyalty, or leave it in your hand for daily recurring revenue.",effect:{loyalty:2},unplayedBonus:{recurring:3}},
+  {id:"review-wall",name:"Review Wall",category:"Community",rarity:"rare",cost:1,summary:"+1 Protection. Your next Marketing or Product gets a bonus.",description:"Your next Marketing card creates 1 extra Lead. Your next Product card creates 1 Loyalty and $5 sales.",flavor:"Protection blocks rival pressure. Play before Marketing for demand or Product for customer loyalty.",effect:{shield:1,special:"reviewWall"}},
+  {id:"service-recovery",name:"Service Recovery",category:"Community",rarity:"rare",cost:2,summary:"+2 Protection. Unplayed: gain 1 more.",description:"Protection blocks rival cash or Reputation pressure. Each point blocks $5 cash loss or 1 Reputation loss.",flavor:"Play it when a rival is pressuring you, or leave it in your hand to build protection.",effect:{shield:2},unplayedBonus:{shield:1}},
+  {id:"neighbourhood-market",name:"Neighbourhood Market",category:"Community",rarity:"epic",cost:2,summary:"+$4 cash and 1 Protection. Different later categories build Loyalty.",description:"Each different category played after this card creates 1 Loyalty. If you play 3 different categories after it, gain $20 at day close. Alone: gain 1 Reputation and $6 cash.",flavor:"Play early before a mixed sequence, or play it alone when you need Reputation.",effect:{cash:4,shield:1,special:"neighbourhoodMarket"},soloBonus:{reputation:1,cash:6}},
+  {id:"referral-network",name:"Referral Network",category:"Community",rarity:"legendary",cost:2,summary:"+1 Lead. Product cards turn spent Leads into Loyalty and recurring income.",description:"Every Lead spent by a later Product card also creates 1 Loyalty. Each 2 Loyalty created this way adds $10 daily recurring revenue.",flavor:"Play before Preorder Batch or Limited Drop. It turns the same Leads into sales, repeat customers, and long-term income.",effect:{leads:1,special:"referralNetwork"}}
 ];
 
-/* General category chains are useful, but the card-specific triggers do most of the work. */
+/* Category pairs are intentionally simple and visible: the second card gets the listed bonus. */
 const CATEGORY_CHAINS = {
-  "Community>Marketing": {
-    label:"Word travels",
-    detail:"Customer loyalty helps the campaign find new leads.",
-    effect:{loyalty:1,leads:1}
-  },
-  "Marketing>Product": {
-    label:"Turn attention into orders",
-    detail:"A product launch converts one lead into extra sales.",
-    effect:{spendLeads:{max:1,nextRevenueEach:10}}
-  },
-  "Product>Marketing": {
-    label:"Showcase effect",
-    detail:"A strong product gives the campaign another lead and builds loyalty.",
-    effect:{leads:1,loyalty:1}
-  },
-  "Finance>Operations": {
-    label:"Funded workflow",
-    detail:"Good cash planning creates a work order and a small cost saving.",
-    effect:{workOrders:1,discount:2}
-  },
-  "Operations>Finance": {
-    label:"Efficient cashflow",
-    detail:"A cleaner workflow creates cash and a small reserve.",
-    effect:{cash:8,reserve:3}
-  },
-  "Marketing>Community": {
-    label:"New customers stay",
-    detail:"A campaign creates loyalty when it is followed by community care.",
-    effect:{loyalty:2}
-  },
-  "Community>Product": {
-    label:"Built for regulars",
-    detail:"Customer loyalty turns into recurring orders.",
-    effect:{spendLoyalty:{max:1,recurringEach:3}}
-  },
-  "Product>Finance": {
-    label:"Premium margin",
-    detail:"A stronger offer creates an immediate cash return.",
-    effect:{cash:12}
-  },
-  "Finance>Marketing": {
-    label:"Fund the next campaign",
-    detail:"A financial move leaves two leads ready for marketing.",
-    effect:{leads:2}
-  },
-  "Operations>Product": {
-    label:"Ready for production",
-    detail:"A smoother operation leaves stock ready for the next product card.",
-    effect:{stock:1}
-  }
+  "Community>Marketing": {label:"Word of mouth",detail:"Community then Marketing creates 1 Lead and 1 Loyalty.",effect:{loyalty:1,leads:1}},
+  "Marketing>Product": {label:"Turn interest into orders",detail:"Marketing then Product spends up to 1 Lead for $8 sales.",effect:{spendLeads:{max:1,nextRevenueEach:8}}},
+  "Product>Marketing": {label:"Showcase effect",detail:"Product then Marketing creates 1 Lead.",effect:{leads:1}},
+  "Finance>Operations": {label:"Funded workflow",detail:"Finance then Operations creates 1 Work Order and saves $2 today.",effect:{workOrders:1,discount:2}},
+  "Operations>Finance": {label:"Efficient cashflow",detail:"Operations then Finance creates $6 cash and $2 reserve.",effect:{cash:6,reserve:2}},
+  "Marketing>Community": {label:"New customers stay",detail:"Marketing then Community creates 1 Loyalty.",effect:{loyalty:1}},
+  "Community>Product": {label:"Built for regulars",detail:"Community then Product spends up to 1 Loyalty for $2 recurring income.",effect:{spendLoyalty:{max:1,recurringEach:2}}},
+  "Product>Finance": {label:"Premium margin",detail:"Product then Finance creates $8 cash.",effect:{cash:8}},
+  "Finance>Marketing": {label:"Fund the next campaign",detail:"Finance then Marketing creates 1 Lead.",effect:{leads:1}},
+  "Operations>Product": {label:"Ready for production",detail:"Operations then Product creates 1 Stock.",effect:{stock:1}}
 };
 
 const BUSINESSES = [
