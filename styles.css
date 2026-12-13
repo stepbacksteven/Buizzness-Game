@@ -265,3 +265,165 @@ p{line-height:1.6}
  .reward-grid .business-card{min-height:160px}
  .footer-note{font-size:9px;gap:5px}
 }
+
+/* New planning board, card-first hierarchy, and slot-machine opening draft */
+.class-detail{font-size:11px!important;color:#7b897d!important;min-height:74px!important;line-height:1.55!important;margin:12px 0 8px!important}
+.class-card{min-height:360px}
+.category-guide{max-width:1000px;margin:28px auto 0;padding:21px 22px;background:rgba(255,253,248,.72);border:1px solid var(--line);border-radius:22px}
+.guide-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:15px}
+.guide-heading h3{font-size:16px;margin:4px 0 0}
+.category-guide-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.category-guide-card{background:#f7f4eb;border-radius:15px;padding:12px;min-height:125px}
+.category-guide-card p{font-size:10px;line-height:1.5;color:#879187;margin:10px 0 0}
+.slot-machine{width:min(760px,100%);margin:0 auto;background:#5b6f60;border-radius:30px;padding:20px 24px 22px;box-shadow:0 10px 0 #435848,0 22px 48px rgba(65,89,69,.18);position:relative;overflow:hidden}
+.slot-machine:before{content:"";position:absolute;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.06);left:-100px;bottom:-150px}
+.slot-machine-top,.slot-machine-bottom{display:flex;justify-content:space-between;align-items:center;color:#e2e9dc;font-size:9px;font-weight:900;letter-spacing:1.6px;position:relative;z-index:1}
+.slot-machine-top i{width:38px;height:5px;border-radius:10px;background:#a5b8a1}
+.slot-reels{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0 16px;position:relative;z-index:1}
+.slot-window{height:136px;border-radius:19px;background:#fffaf0;border:7px solid #dfd4bd;box-shadow:inset 0 4px 12px rgba(83,91,72,.1),0 5px 0 rgba(42,58,45,.18);overflow:hidden;position:relative}
+.slot-window:before,.slot-window:after{content:"";position:absolute;z-index:2;left:0;right:0;height:17px;pointer-events:none}
+.slot-window:before{top:0;background:linear-gradient(#fffaf0,transparent)}
+.slot-window:after{bottom:0;background:linear-gradient(transparent,#fffaf0)}
+.slot-reel{height:100%;overflow:hidden}
+.slot-roll{display:flex;flex-direction:column;align-items:stretch}
+.slot-symbol{height:122px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#748c78}
+.slot-symbol span{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:#e7efe2;font-size:21px;font-weight:900}
+.slot-symbol small{font-size:10px;font-weight:800;color:#7d897e;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot-reel.spinning .slot-roll{animation:slotRoll .26s linear infinite}
+@keyframes slotRoll{from{transform:translateY(0)}to{transform:translateY(-100%)}}
+.slot-result{height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:7px;padding:8px;animation:slotLand .48s cubic-bezier(.2,.8,.2,1) both}
+.slot-result-icon{width:44px;height:44px;border-radius:15px;background:#e8efe2;display:grid;place-items:center;font-size:22px;color:#738e77}
+.slot-result strong{font-size:12px;line-height:1.2}
+.slot-result small{font-size:9px;color:#9a9a87;text-transform:uppercase;letter-spacing:1px}
+.slot-reveal{animation:slotPulse .65s ease both}
+@keyframes slotLand{0%{transform:translateY(-18px);opacity:.25}70%{transform:translateY(3px)}100%{transform:translateY(0);opacity:1}}
+@keyframes slotPulse{0%{box-shadow:0 0 0 0 rgba(238,205,142,.8)}100%{box-shadow:0 0 0 13px rgba(238,205,142,0)}}
+.slot-machine-bottom{padding-top:2px;color:#cad7c7;font-size:8px}
+.slot-controls{display:flex;justify-content:center;margin-top:20px;position:relative;z-index:1}
+.slot-machine .primary-button{background:#e5c68c;color:#52654f;box-shadow:0 6px 0 #c39e65,0 10px 20px rgba(34,46,35,.12);min-width:190px}
+.slot-machine .primary-button:hover{box-shadow:0 8px 0 #c39e65,0 14px 22px rgba(34,46,35,.14)}
+.slot-machine .primary-button:active{box-shadow:0 2px 0 #c39e65}
+.wheel-copy{max-width:700px;margin:22px auto 0}
+.wheel-copy p{margin:10px 0 0}
+.playfield-panel{padding:18px 19px 16px;margin-bottom:15px;background:linear-gradient(145deg,#fffdf8,#f1f4e9);border-color:#dce5d8}
+.playfield-heading{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:15px}
+.playfield-heading h3{font-size:17px;margin:4px 0}
+.playfield-heading p{font-size:10px;color:#879389;margin:0;line-height:1.45}
+.planned-energy{min-width:75px;text-align:center;padding:9px 11px;background:#e8eee1;border-radius:15px;color:#71866f}
+.planned-energy strong{display:block;font-size:20px;line-height:1}
+.planned-energy span{display:block;font-size:8px;margin-top:5px}
+.playfield-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.field-slot{min-height:183px;border:1.5px dashed #d1d9c9;border-radius:17px;background:rgba(255,255,255,.54);position:relative;padding:14px 10px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:border .2s,background .2s,transform .2s,box-shadow .2s;cursor:pointer;overflow:hidden}
+.field-slot.slot-ready{border-color:#8cac8c;background:#f1f7ed;box-shadow:inset 0 0 0 2px rgba(140,172,140,.08)}
+.field-slot:hover{border-color:#9fb69e;background:#f5f8f0}
+.field-slot.occupied{border-style:solid;border-color:#d8dfd1;background:#fffdf8;box-shadow:0 5px 12px rgba(89,104,82,.06);cursor:grab}
+.field-slot.occupied .category-tag{margin:3px 0 6px}
+.field-slot.resolving{border-color:#d4a56d;background:#fff5df;box-shadow:0 0 0 4px rgba(218,178,119,.2);transform:translateY(-5px) scale(1.025);animation:resolvePulse .8s ease-in-out infinite alternate}
+.field-slot.resolved{border-color:#a5c0a0;background:#f0f6ec;opacity:.75}
+.field-slot.waiting{border-color:#d5d5c7;background:#fbfaf4}
+@keyframes resolvePulse{from{box-shadow:0 0 0 2px rgba(218,178,119,.1)}to{box-shadow:0 0 0 7px rgba(218,178,119,.25)}}
+.slot-number{position:absolute;top:9px;left:11px;font-size:8px;font-weight:900;letter-spacing:1px;color:#b0b7a8}
+.slot-plus{width:31px;height:31px;border-radius:12px;background:#e8eee3;color:#8ba18b;font-size:20px;display:grid;place-items:center;margin-bottom:8px}
+.field-slot>strong{font-size:11px;line-height:1.25;margin:0 0 5px;max-width:100%}
+.field-slot>small{font-size:8px;line-height:1.35;color:#9aa397;max-width:100%}
+.field-card-symbol{width:29px;height:29px;border-radius:10px;background:#f1eee4;color:#849984;font-size:15px;display:grid;place-items:center;margin:1px 0 7px}
+.field-status{font-size:8px;letter-spacing:1px;font-weight:900;color:#90a08d;margin-top:8px}
+.field-slot.resolving .field-status{color:#bf8957}
+.field-slot.resolved .field-status{color:#7d9d7a}
+.slot-remove{position:absolute;top:6px;right:7px;z-index:2;border:0;border-radius:50%;background:#f5e9e1;color:#b17f6c;width:22px;height:22px;font-size:15px;line-height:1}
+.playfield-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.playfield-footer>span{font-size:9px;color:#909a8d}
+.close-day-button{padding:10px 17px;font-size:11px;border-radius:12px;white-space:nowrap}
+.close-day-button:disabled{opacity:.5;cursor:wait}
+.hand-panel{padding:16px 17px}
+.hand-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.hand-card{min-height:224px;padding:11px 10px;cursor:grab;user-select:none;-webkit-user-select:none}
+.hand-card:active{cursor:grabbing}
+.hand-card.selected{border:2px solid #7f9b81;background:#f5fbf1;box-shadow:0 0 0 4px rgba(127,155,129,.12)}
+.hand-card.dragging,.field-slot.dragging{opacity:.45}
+.card-impact{font-size:11px;font-weight:900;line-height:1.4;color:#607b64;margin:0 0 7px}
+.card-flavor{font-size:9px;line-height:1.35;color:#9a9f92;margin:0;flex:1}
+.card-description{font-size:11px;line-height:1.45}
+.chain-note{font-size:8px;color:#9b8d66;background:#f7f0df;border-radius:7px;padding:5px;margin-top:7px}
+.card-play-hint{font-size:8px}
+.card-level{font-size:8px}
+.deck-hint{font-size:9px;color:#8a9a88;font-weight:800}
+.card-footer p{font-size:10px;line-height:1.45}
+.daily-draft-wrap{max-width:790px;margin:0 auto;padding-top:8px}
+.daily-offer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:620px;margin:0 auto}
+.daily-offer-card{min-height:260px;padding:18px}
+.daily-offer-card h4{font-size:16px}
+.daily-offer-card .card-impact{font-size:14px;line-height:1.5;margin:5px 0 10px}
+.daily-offer-card .card-flavor{font-size:10px}
+.daily-skip{display:flex;justify-content:center;align-items:center;gap:13px;margin-top:24px}
+.daily-skip span{font-size:10px;color:#9a9e91}
+.stat-battle-panel{padding:22px 24px;margin-top:16px}
+.stat-battle-heading h3{margin:6px 0;font-size:19px}
+.stat-battle-heading p{font-size:11px;color:#8c968b;margin:0 0 15px}
+.stat-battle-legend{display:flex;gap:16px;margin-bottom:15px}
+.stat-battle-legend span{font-size:9px;color:#859187;display:flex;align-items:center;gap:6px}
+.stat-battle-legend i{display:inline-block;width:9px;height:9px;border-radius:50%}
+.legend-player{background:#83a486}.legend-rival{background:#d18b73}
+.stat-battle-row{display:grid;grid-template-columns:130px 1fr 1fr;gap:11px;align-items:center;margin:12px 0}
+.stat-battle-label strong{display:block;font-size:10px}
+.stat-battle-label span{display:block;font-size:8px;color:#939b8e;margin-top:3px}
+.battle-bar{height:9px;border-radius:20px;background:#efeee6;overflow:hidden}
+.battle-fill{height:100%;width:0;display:block;border-radius:20px;transition:width 1.05s cubic-bezier(.18,.7,.18,1)}
+.player-fill{background:linear-gradient(90deg,#a9c4a5,#729575)}
+.rival-fill{background:linear-gradient(90deg,#e2ad93,#c67b69)}
+.winner-stamp{display:inline-block;margin-top:8px;padding:8px 13px;border-radius:20px;background:#f6e6df;color:#b77e6d;font-size:9px;font-weight:900;letter-spacing:1px;animation:stampIn .5s ease both}
+.winner-stamp.winner{background:#e5eee0;color:#69856b}
+@keyframes stampIn{from{transform:scale(.86) rotate(-3deg);opacity:0}to{transform:scale(1);opacity:1}}
+@media(max-width:1000px){
+ .hand-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .hand-card{min-height:218px}
+ .category-guide-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ .class-card{min-height:auto}
+ .class-detail{min-height:0!important}
+ .category-guide-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .guide-heading{display:block}
+ .playfield-slots{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .field-slot{min-height:148px}
+ .hand-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .hand-card{min-height:220px}
+ .stat-battle-row{grid-template-columns:95px 1fr 1fr;gap:7px}
+ .daily-offer-grid{max-width:560px}
+}
+@media(max-width:480px){
+ .category-guide-grid{grid-template-columns:1fr}
+ .slot-machine{padding:15px 12px 18px;border-radius:23px}
+ .slot-reels{gap:6px;margin:14px 0}
+ .slot-window{height:112px;border-width:5px;border-radius:14px}
+ .slot-symbol{height:102px}
+ .slot-symbol span{width:34px;height:34px}
+ .slot-symbol small{font-size:8px}
+ .slot-result{gap:5px;padding:5px}
+ .slot-result-icon{width:34px;height:34px;font-size:17px}
+ .slot-result strong{font-size:9px}
+ .slot-result small{font-size:7px}
+ .slot-machine-top,.slot-machine-bottom{font-size:7px;letter-spacing:1px}
+ .playfield-panel{padding:14px 11px}
+ .playfield-heading h3{font-size:15px}
+ .playfield-heading p{max-width:230px}
+ .planned-energy{min-width:60px;padding:8px}
+ .planned-energy strong{font-size:17px}
+ .playfield-slots{gap:7px}
+ .field-slot{padding:11px 7px;min-height:140px}
+ .field-slot>strong{font-size:10px}
+ .field-slot>small{font-size:8px}
+ .playfield-footer{align-items:flex-start}
+ .playfield-footer>span{max-width:145px;line-height:1.4}
+ .close-day-button{padding:10px 12px}
+ .hand-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hand-card{min-height:214px}
+ .card-impact{font-size:11px}
+ .daily-offer-grid{grid-template-columns:1fr;max-width:340px}
+ .daily-offer-card{min-height:210px}
+ .daily-skip{flex-direction:column;gap:7px}
+ .stat-battle-panel{padding:16px 13px}
+ .stat-battle-row{grid-template-columns:85px 1fr 1fr;gap:6px}
+ .stat-battle-label strong{font-size:9px}
+ .stat-battle-label span{font-size:7px}
+}
