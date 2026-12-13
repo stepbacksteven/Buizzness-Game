@@ -506,11 +506,12 @@ function renderDailyDraft() {
 }
 function renderGame() {
   const pips=Array.from({length:5},(_,i)=>'<span class="energy-pip '+(i<state.energy?'full':'')+'"></span>').join("");
+  const firstTax=!state.energyTaxUsed?Math.ceil(getPressure().energyTax):0;
   const hand=state.hand.length?state.hand.map(renderHandCard).join(""):'<div class="small muted" style="padding:25px">No cards left in your hand. Close the day when your board is ready.</div>';
   screen.innerHTML=renderTopline()+'<div class="game-layout"><section class="game-main">'+
-    '<div class="panel day-panel"><div class="day-heading"><div><span class="eyebrow">'+escapeHtml(state.classDef.name)+' · DAY '+state.day+'</span><h2>Make today count.</h2><div class="day-subtitle">Plan your sequence, then watch each move resolve.</div></div><div class="energy-wrap"><div class="energy-number">'+state.energy+' / 5 ENERGY</div><div class="energy-pips">'+pips+'</div></div></div>'+renderStats()+'</div>'+
+    '<div class="panel day-panel"><div class="day-heading"><div><span class="eyebrow">'+escapeHtml(state.classDef.name)+' · DAY '+state.day+'</span><h2>Make today count.</h2><div class="day-subtitle">Plan your sequence, then watch each move resolve.</div></div><div class="energy-wrap"><div class="energy-number">'+state.energy+' / 5 ENERGY'+(firstTax?' · FIRST CARD +'+firstTax:'')+'</div><div class="energy-pips">'+pips+'</div></div></div>'+renderStats()+'</div>'+
     renderPlayfield()+eventBanner()+
-    '<div class="panel hand-panel"><div class="hand-title"><h3>Your deck</h3><span>'+state.hand.length+' cards in hand · '+state.deck.length+' cards total</span></div><div class="hand-grid">'+hand+'</div><div class="card-footer"><p>Drag cards onto the board. On phones and tablets, tap a card, then tap an empty slot.</p><span class="deck-hint">Four board slots · Five energy</span></div></div>'+
+    '<div class="panel hand-panel"><div class="hand-title"><h3>Your hand</h3><span>'+state.hand.length+' cards drawn · '+state.deck.length+' cards in your deck</span></div><div class="hand-grid">'+hand+'</div><div class="card-footer"><p>Drag cards onto the board. On phones and tablets, tap a card, then tap an empty slot.</p><span class="deck-hint">Four board slots · Five energy</span></div></div>'+
     '</section>'+renderSidebar()+'</div>';
 }function renderDayResult() {
   const d = state.lastDay;
