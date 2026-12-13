@@ -47,6 +47,12 @@ function cardFlavor(card) {
   const parts=(card.description||"").split(". ");
   return parts.length>1?parts[0]+".":(card.description||"");
 }
+function cardComboHints(category) {
+  return Object.entries(CATEGORY_CHAINS).filter(([key])=>key.endsWith(">"+category)).map(([key,chain])=>{
+    const previous=key.split(">")[0];
+    return "After "+previous+": "+chain.label+" ("+cardImpactText({effect:chain.effect})+")";
+  });
+}
 function plannedEnergyCost(ids) {
   let energy=state.energy,taxUsed=state.energyTaxUsed;
   const tax=Math.ceil(getPressure().energyTax);
@@ -448,13 +454,13 @@ function renderStats() {
     '<div class="stat-chip"><span>Efficiency</span><strong>'+displayStat(state.stats.efficiency)+'</strong><small>capacity '+displayStat(state.stats.capacity)+'</small></div></div>';
 }function renderHandCard(id) {
   const card=getCard(id),category=CATEGORIES[card.category],level=state.mastery[id]||1,selected=state.selectedCardId===id;
-  const chainTargets=Object.keys(CATEGORY_CHAINS).filter(key=>key.startsWith(card.category+">")).map(key=>key.split(">")[1]);
+  const combos=cardComboHints(card.category);
   return '<button class="business-card hand-card '+(selected?'selected':'')+'" draggable="true" data-action="select-card" data-card="'+id+'" data-drag-kind="hand">'+
     '<div class="card-top"><span class="category-tag '+category.tone+'">'+card.category+'</span><span class="card-cost">'+card.cost+'</span></div>'+
     '<div class="card-symbol">'+categorySymbols[card.category]+'</div><h4>'+escapeHtml(card.name)+'</h4>'+
     '<p class="card-impact">'+escapeHtml(cardImpactText(card))+'</p><p class="card-flavor">'+escapeHtml(cardFlavor(card))+'</p>'+
-    '<div class="card-bottom"><span class="card-level">LEVEL '+level+'</span><span class="card-play-hint">'+(selected?'SELECTED':'DRAG TO BOARD')+'</span></div>'+
-    (chainTargets.length?'<span class="chain-note">Can set up '+chainTargets.join(" / ")+'</span>':'')+'</button>';
+    (combos.length?'<span class="chain-note">'+escapeHtml(combos[0])+'</span>':'')+
+    '<div class="card-bottom"><span class="card-level">LEVEL '+level+'</span><span class="card-play-hint">'+(selected?'SELECTED':'DRAG TO BOARD')+'</span></div></button>';
 }function renderSidebar() {
   const pressure = getPressure();
   const value = companyValue(state.stats,state.cash,state.recurring);
@@ -480,7 +486,7 @@ function renderPlayfield() {
     return '<div class="field-slot occupied '+status+'" data-action="field-slot" data-slot="'+i+'" data-drag-kind="field" data-field-index="'+i+'" draggable="'+(!state.processing)+'">'+
       '<span class="slot-number">0'+(i+1)+'</span><button class="slot-remove" data-action="remove-field-card" data-index="'+i+'" '+(state.processing?'disabled':'')+'>×</button>'+
       '<span class="category-tag '+category.tone+'">'+card.category+'</span><div class="field-card-symbol">'+categorySymbols[card.category]+'</div>'+
-      '<strong>'+escapeHtml(card.name)+'</strong><small>'+escapeHtml(cardImpactText(card))+'</small>'+
+      '<strong>'+escapeHtml(card.name)+'</strong><small>'+escapeHtml(cardImpactText(card))+'</small>'+(cardComboHints(card.category).length?'<em class="field-combo">'+escapeHtml(cardComboHints(card.category)[0])+'</em>':'')+
       '<span class="field-status">'+(status==="resolving"?"RESOLVING":status==="resolved"?"DONE":state.phase==="resolving"?"UP NEXT":"IN QUEUE")+'</span></div>';
   }).join("");
   const planned=state.playfield.reduce((sum,id)=>sum+getCard(id).cost,0),canClose=state.phase==="game"&&!state.processing;
