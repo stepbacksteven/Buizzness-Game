@@ -1,0 +1,598 @@
+const screen = document.getElementById("screen");
+const modalRoot = document.getElementById("modal-root");
+const $ = (id) => document.getElementById(id);
+const state = {
+  phase:"menu", week:1, day:1, classId:null, classDef:null,
+  stats:null, overhead:0, cash:0, deck:[], drawPile:[], discardPile:[], hand:[],
+  energy:5, mastery:{}, playCounts:{}, categoryPlays:{}, starterCards:[],
+  wheelSpinning:false, bosses:[], boss:null, rival:null, activeModifiers:[],
+  defeatedModifiers:[], event:null, dayResults:[], weekResults:[],
+  weekRevenue:0, weekExpenses:0, weekCardCash:0, weekStartCash:0,
+  recurring:0, discount:0, shield:0, nextRevenue:0, dayCashBefore:0,
+  dayCardCash:0, energyTaxUsed:false, statPressureUsed:false,
+  lastRivalMove:"Waiting for the day to begin", lastDay:null,
+  weekWon:false, playerValue:0, rivalValue:0, rewardCards:[],
+  endless:false, isFinalBoss:false, gameOverReason:""
+};
+let wheelTimer = null;
+let selectedClassId = CLASSES[0].id;
+
+const money = (value) => "$" + Math.round(value).toLocaleString("en-CA");
+const signedMoney = (value) => (value >= 0 ? "+" : "-") + money(Math.abs(value));
+const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
+const pick = (items) => items[Math.floor(Math.random() * items.length)];
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, ch => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[ch]));
+const statNames = { reputation:"Reputation", quality:"Quality", reach:"Reach", efficiency:"Efficiency", capacity:"Capacity" };
+const statKeys = ["reputation","quality","reach","efficiency","capacity"];
+const categorySymbols = { Marketing:"↗", Operations:"◎", Product:"✦", Finance:"$", Community:"♡" };
+
+function companyValue(stats,cash,recurring) {
+  return Math.round(cash + stats.reputation*9 + stats.quality*7 + stats.reach*6 + stats.efficiency*5 + stats.capacity*8 + recurring*4);
+}
+function addStat(key,amount) {
+  if (!state.stats || !statKeys.includes(key)) return;
+  let value = amount;
+  const pressure = getPressure();
+  if (value > 0 && !state.statPressureUsed && pressure.statPenalty > 0) {
+    value = Math.max(0,value-pressure.statPenalty);
+    state.statPressureUsed = true;
+  }
+  state.stats[key] = clamp(state.stats[key] + value,0,99);
+}
+function getPressure() {
+  const result = { revenueMultiplier:1, nextRevenueMultiplier:1, expenseAdd:0, cashDrain:0, reputationDrain:0, energyTax:0, reachTax:0, qualityTax:0, capacityTax:0, reputationGainCut:0, recurringCut:0, statPenalty:0 };
+  state.activeModifiers.forEach(item => {
+    const mod = item.modifier || item;
+    const scale = item.scale !== undefined ? item.scale : (state.isFinalBoss ? 0.38 : 1 + Math.max(0,state.week-1)*0.035);
+    if (mod.kind === "revenueCut") result.revenueMultiplier *= 1 - mod.value*scale;
+    if (mod.kind === "nextRevenueCut") result.nextRevenueMultiplier *= 1 - mod.value*scale;
+    if (mod.kind === "expenseAdd") result.expenseAdd += mod.value*scale;
+    if (mod.kind === "cashDrain") result.cashDrain += mod.value*scale;
+    if (mod.kind === "reputationDrain") result.reputationDrain += mod.value*scale;
+    if (mod.kind === "energyTax") result.energyTax += mod.value*scale;
+    if (mod.kind === "reachTax") result.reachTax += mod.value*scale;
+    if (mod.kind === "qualityCut") result.qualityTax += mod.value*scale;
+    if (mod.kind === "capacityTax") result.capacityTax += mod.value*scale;
+    if (mod.kind === "reputationCut") result.reputationGainCut += mod.value*scale;
+    if (mod.kind === "recurringCut") result.recurringCut += mod.value*scale;
+    if (mod.kind === "statPressure") result.statPenalty += mod.value*scale;
+  });
+  result.revenueMultiplier = Math.max(0.35,result.revenueMultiplier);
+  result.nextRevenueMultiplier = Math.max(0.35,result.nextRevenueMultiplier);
+  result.reputationGainCut = clamp(result.reputationGainCut,0,0.75);
+  result.recurringCut = clamp(result.recurringCut,0,0.8);
+  return result;
+}
+function statMarkup(label,value,max=20) {
+  return '<div class="stat-line"><span>'+escapeHtml(label)+'</span><div class="stat-track"><div class="stat-fill" style="width:'+clamp(value/max*100,0,100)+'%"></div></div><strong>'+value+'</strong></div>';
+}
+function renderMenu() {
+  screen.innerHTML =
+    '<div class="menu-layout">'+
+      '<div class="menu-copy">'+
+        '<span class="pill">A BUSINESS ROGUELIKE</span>'+
+        '<h1>Build a little.<br><span>Grow a lot.</span></h1>'+
+        '<p>Start with an idea, build a deck of clever business moves, and outgrow a new rival every week. One run. Ten rivals. One very big boardroom.</p>'+
+        '<div class="button-row"><button class="primary-button" data-action="start">Start a new run</button><button class="secondary-button" data-action="help">How to play</button></div>'+
+        '<div class="menu-meta"><span>10 weekly rivals</span><span>5 card categories</span><span>40+ business moves</span><span>No saved progress</span></div>'+
+      '</div>'+
+      '<div class="menu-art" aria-hidden="true">'+
+        '<div class="shop-window"><div class="shop-roof"></div><div class="shop-sign">GOOD COMPANY</div><div class="shop-glass"><div class="shop-plant"></div><div class="shop-counter"></div><div class="shop-plant"></div></div></div>'+
+        '<div class="float-card float-one"><strong>+$42</strong>today\\'s sales</div>'+
+        '<div class="float-card float-two"><strong>5 / 5</strong>daily energy</div>'+
+        '<div class="float-card float-three"><strong>Week 01</strong>fresh start</div>'+
+      '</div>'+
+    '</div>';
+}
+function renderClassSelect() {
+  const cards = CLASSES.map(c => {
+    const s = c.stats;
+    return '<button class="class-card '+(c.id===selectedClassId?'selected':'')+'" data-action="select-class" data-class="'+c.id+'">'+
+      '<div class="class-illustration" style="background:'+(c.id==="corner-starter"?"#e4eddf":c.id==="maker-studio"?"#ece5f0":"#f5e5d8")+'"><span style="color:'+(c.id==="corner-starter"?"#68866d":c.id==="maker-studio"?"#88759c":"#bc8169")+'">'+(c.id==="corner-starter"?"CS":c.id==="maker-studio"?"MS":"GA")+'</span></div>'+
+      '<span class="eyebrow">'+escapeHtml(c.subtitle)+'</span><h3>'+escapeHtml(c.name)+'</h3>'+
+      '<p>'+escapeHtml(c.description)+'</p><div class="class-strengths">'+escapeHtml(c.strengths)+'</div>'+
+      '<div class="stat-bars">'+statMarkup("Reputation",s.reputation,20)+statMarkup("Quality",s.quality,20)+statMarkup("Reach",s.reach,20)+statMarkup("Efficiency",s.efficiency,20)+statMarkup("Capacity",s.capacity,20)+'</div>'+
+      '<div class="small muted" style="margin-top:13px">Daily overhead: '+money(c.overhead)+'</div>'+
+    '</button>';
+  }).join("");
+  screen.innerHTML =
+    '<div class="section-head"><span class="eyebrow">Choose your starting class</span><h2>Every business starts differently.</h2><p>Your class changes your starting stats and the cards available on the opening wheel. It does not lock you out of any card later.</p></div>'+
+    '<div class="class-grid">'+cards+'</div>'+
+    '<div class="class-footer"><div><span class="eyebrow">Your starting cash</span><div style="font-size:25px;font-weight:900;margin-top:4px">$0</div><div class="small muted">The first day is yours to build.</div></div><button class="primary-button" data-action="begin-wheel">Choose class and spin</button></div>';
+}
+function renderWheel() {
+  const c = CLASSES.find(x=>x.id===selectedClassId);
+  const spinning = state.wheelSpinning;
+  const picks = state.starterCards.length ? state.starterCards.map(id=>renderStaticCard(id)).join("") : "";
+  screen.innerHTML =
+    '<div class="section-head"><span class="eyebrow">Opening draft · '+escapeHtml(c.name)+'</span><h2>Let the wheel decide.</h2><p>Your class has its own starter pool. Stop the wheel to reveal three cards. All three join your opening deck.</p></div>'+
+    '<div class="wheel-layout">'+
+      '<div class="wheel-stage"><div class="wheel-pointer"></div><div class="wheel" id="wheel"><span class="wheel-label">GROW</span><span class="wheel-label">SELL</span><span class="wheel-label">MAKE</span><span class="wheel-label">PLAN</span></div><div class="wheel-status" id="wheel-status">'+(spinning?"The wheel is moving...":state.starterCards.length?"Your opening cards are ready.":"Give it a spin.")+'</div>'+
+      (state.starterCards.length?'<button class="primary-button" style="margin-top:14px" data-action="take-starters">Keep these three cards</button>':'<button class="primary-button" style="margin-top:14px" data-action="'+(spinning?'stop-wheel':'spin-wheel')+'">'+(spinning?'Stop the wheel':'Spin the wheel')+'</button>')+
+      '</div>'+
+      '<div class="wheel-copy">'+
+        '<span class="pill">THE FIRST THREE CARDS</span><h2>Build your opening hand.</h2>'+
+        '<p class="muted small">The wheel draws three cards from your class pool. The pool changes your opening options, but every card can appear in later rewards and every class can collect it.</p>'+
+        (state.starterCards.length?'<div class="starter-picks">'+picks+'</div>':'<div class="panel" style="padding:18px;margin-top:18px"><div class="eyebrow">What happens next</div><p class="small muted" style="margin:8px 0 0">You will begin with these three cards plus five shared starter cards. Draw five cards each day and spend your five energy wisely.</p></div>')+
+      '</div>'+
+    '</div>';
+  if (spinning) {
+    const wheel = $("wheel");
+    if (wheel) {
+      wheel.style.transition = "transform 7s linear";
+      wheel.style.transform = "rotate(2160deg)";
+    }
+  }
+}
+function renderStaticCard(id) {
+  const card = getCard(id);
+  if (!card) return "";
+  const category = CATEGORIES[card.category];
+  return '<div class="business-card"><div class="card-top"><span class="category-tag '+category.tone+'">'+card.category+'</span><span class="card-cost">'+card.cost+'</span></div>'+
+    '<div class="card-symbol">'+categorySymbols[card.category]+'</div><h4>'+escapeHtml(card.name)+'</h4><p class="card-description">'+escapeHtml(card.description)+'</p><div class="card-bottom"><span class="card-level">STARTER CARD</span><span class="card-play-hint">READY</span></div></div>';
+}
+function startRun() {
+  const c = CLASSES.find(x=>x.id===selectedClassId);
+  state.classId = c.id;
+  state.classDef = c;
+  state.stats = Object.assign({},c.stats);
+  state.overhead = c.overhead;
+  state.cash = 0;
+  state.deck = Array.from(new Set(["flash-special","customer-care","tidy-routine","quick-menu","cash-flow-map"].concat(state.starterCards)));
+  state.mastery = {};
+  state.playCounts = {};
+  state.categoryPlays = {};
+  state.recurring = 0;
+  state.discount = 0;
+  state.shield = 0;
+  state.defeatedModifiers = [];
+  state.bosses = shuffle(BUSINESSES).slice(0,10);
+  state.endless = false;
+  state.isFinalBoss = false;
+  state.week = 1;
+  setupWeek(state.bosses[0]);
+}
+function setupWeek(bossDef) {
+  state.isFinalBoss = false;
+  state.boss = bossDef;
+  state.weekStartCash = state.cash;
+  const stage = Math.max(0,state.week-1);
+  const scale = state.endless ? Math.min(1.85,1+stage*0.045) : (1+stage*0.032);
+  const stats = {};
+  statKeys.forEach(k=>stats[k]=Math.round(bossDef.stats[k]*scale + stage*(k==="reputation"?0.25:0.15)));
+  state.rival = { name:bossDef.name, cash:state.cash, stats:stats, overhead:bossDef.overhead*scale, recurring:0, discount:0, value:0 };
+  state.activeModifiers = [{modifier:bossDef.modifier,scale:1+stage*0.035}];
+  if (state.endless && state.defeatedModifiers.length) {
+    const old = pick(state.defeatedModifiers);
+    state.activeModifiers.push({modifier:old,scale:0.24+Math.min(0.2,stage*0.006)});
+  }
+  resetWeekStats();
+  beginDay();
+}
+function setupFinalBoss() {
+  state.isFinalBoss = true;
+  state.week = 11;
+  state.boss = FINAL_BOSS;
+  state.weekStartCash = state.cash;
+  state.rival = { name:FINAL_BOSS.name, cash:state.cash, stats:Object.assign({},FINAL_BOSS.stats), overhead:FINAL_BOSS.overhead, recurring:0, discount:0, value:0 };
+  state.activeModifiers = state.defeatedModifiers.map(mod=>({modifier:mod,scale:0.38}));
+  resetWeekStats();
+  beginDay();
+}
+function resetWeekStats() {
+  state.day = 1;
+  state.event = null;
+  state.dayResults = [];
+  state.weekResults = [];
+  state.weekRevenue = 0;
+  state.weekExpenses = 0;
+  state.weekCardCash = 0;
+  state.discount = 0;
+  state.shield = 0;
+  state.lastRivalMove = "Waiting for the day to begin";
+  state.phase = "game";
+}
+function beginDay() {
+  state.energy = 5;
+  state.drawPile = shuffle(state.deck.slice());
+  state.discardPile = [];
+  state.hand = [];
+  state.nextRevenue = 0;
+  state.dayCardCash = 0;
+  state.categoryPlays = {};
+  state.energyTaxUsed = false;
+  state.statPressureUsed = false;
+  state.dayCashBefore = state.cash;
+  drawCards(5);
+  state.phase = "game";
+  render();
+}
+function drawCards(count) {
+  for (let i=0;i<count;i++) {
+    if (!state.drawPile.length && state.discardPile.length) {
+      state.drawPile = shuffle(state.discardPile);
+      state.discardPile = [];
+    }
+    if (!state.drawPile.length) break;
+    state.hand.push(state.drawPile.pop());
+  }
+}
+function currentCardCost(card) {
+  const pressure = getPressure();
+  const tax = (!state.energyTaxUsed && pressure.energyTax>0) ? Math.ceil(pressure.energyTax) : 0;
+  return card.cost + tax;
+}
+function playCard(id) {
+  const card = getCard(id);
+  if (!card || !state.hand.includes(id) || state.phase!=="game") return;
+  const energyCost = currentCardCost(card);
+  const cashCost = card.effect.cashCost || 0;
+  if (state.energy < energyCost || state.cash < cashCost) return;
+  state.energy -= energyCost;
+  if (getPressure().energyTax>0) state.energyTaxUsed = true;
+  const handIndex = state.hand.indexOf(id);
+  state.hand.splice(handIndex,1);
+  state.discardPile.push(id);
+  state.cash -= cashCost;
+  const level = state.mastery[id] || 1;
+  const scale = 1 + (level-1)*0.28;
+  const effect = card.effect;
+  if (effect.cash) { const v=Math.round(effect.cash*scale); state.cash+=v; state.dayCardCash+=v; }
+  if (effect.reputation) addStat("reputation",Math.round(effect.reputation*scale*(1-getPressure().reputationGainCut)));
+  if (effect.quality) addStat("quality",Math.round(effect.quality*scale));
+  if (effect.reach) addStat("reach",Math.round(effect.reach*scale));
+  if (effect.efficiency) addStat("efficiency",Math.round(effect.efficiency*scale));
+  if (effect.capacity) addStat("capacity",Math.round(effect.capacity*scale));
+  if (effect.nextRevenue) state.nextRevenue += Math.round(effect.nextRevenue*scale);
+  if (effect.recurring) state.recurring += Math.round(effect.recurring*scale);
+  if (effect.discount) state.discount += Math.round(effect.discount*scale);
+  if (effect.energy) state.energy = Math.min(8,state.energy+effect.energy);
+  if (effect.shield) state.shield += Math.round(effect.shield*scale);
+  if (effect.draw) drawCards(effect.draw);
+  const categoryCount = (state.categoryPlays[card.category]||0)+1;
+  state.categoryPlays[card.category] = categoryCount;
+  if (categoryCount % 3 === 0) triggerCategoryBonus(card.category);
+  state.playCounts[id] = (state.playCounts[id]||0)+1;
+  if (state.playCounts[id] % 3 === 0) {
+    state.mastery[id] = Math.min(5,(state.mastery[id]||1)+1);
+    state.lastRivalMove = "Card mastery: "+card.name+" reached level "+state.mastery[id]+".";
+  } else {
+    state.lastRivalMove = "You played "+card.name+".";
+  }
+  render();
+}
+function triggerCategoryBonus(category) {
+  if (category==="Marketing") { addStat("reach",1); state.nextRevenue+=12; }
+  if (category==="Operations") { addStat("efficiency",1); state.discount+=3; }
+  if (category==="Product") { addStat("quality",1); state.nextRevenue+=10; }
+  if (category==="Finance") { state.cash+=18; state.dayCardCash+=18; }
+  if (category==="Community") { addStat("reputation",2); state.shield+=1; }
+  state.lastRivalMove = category+" chain bonus activated.";
+}
+function eventBanner() {
+  if (!state.event) return "";
+  return '<div class="event-banner"><div class="event-icon">'+(state.event.tone==="sunny"?"✦":"~")+'</div><div><strong>Week event: '+escapeHtml(state.event.name)+'</strong><p>'+escapeHtml(state.event.text)+' It remains active until this week ends.</p></div></div>';
+}
+function playerDailyEconomy() {
+  const pressure = getPressure();
+  const event = state.event ? state.event.player : {};
+  const effectiveReach = Math.max(0,state.stats.reach-pressure.reachTax);
+  const effectiveQuality = Math.max(0,state.stats.quality-pressure.qualityTax);
+  const effectiveCapacity = Math.max(0,state.stats.capacity-pressure.capacityTax);
+  const base = 8 + effectiveReach*2.8 + effectiveQuality*1.7 + state.stats.reputation*1.2 + effectiveCapacity*2 + state.stats.efficiency*0.7;
+  const eventMult = event.revenueMult || 1;
+  const recurring = state.recurring*(1-pressure.recurringCut);
+  const revenue = Math.max(0,Math.round((base*eventMult*pressure.revenueMultiplier) + state.nextRevenue*pressure.nextRevenueMultiplier + recurring));
+  const eventExpense = event.expenseAdd || 0;
+  const expenses = Math.max(3,Math.round(10 + state.overhead - state.stats.efficiency*0.75 + pressure.expenseAdd + eventExpense - state.discount));
+  return { revenue:revenue, expenses:expenses };
+}
+function rivalDailyTurn() {
+  const rival = state.rival;
+  const move = pick(state.boss.moves);
+  const event = state.event ? state.event.rival : {};
+  const stats = rival.stats;
+  const base = 6 + stats.reach*1.8 + stats.quality*1.1 + stats.reputation*0.75 + stats.capacity*1.2 + stats.efficiency*0.4;
+  const eventMult = event.revenueMult || 1;
+  const revenue = Math.round((base + (move.revenue||0)*0.55 + (move.growth||0)*3)*eventMult);
+  const expenses = Math.max(4,Math.round(11 + rival.overhead - stats.efficiency*0.52 - (move.cost||0)*0.32));
+  rival.cash += revenue-expenses;
+  if (move.reputation) rival.stats.reputation = clamp(rival.stats.reputation+move.reputation,0,99);
+  if (move.growth) {
+    const key = pick(["quality","reach","efficiency","capacity"]);
+    rival.stats[key] = clamp(rival.stats[key]+Math.ceil(move.growth/2),0,99);
+  }
+  if (event.cash) rival.cash += event.cash;
+  if (event.reputation) rival.stats.reputation = clamp(rival.stats.reputation+event.reputation,0,99);
+  if (event.quality) rival.stats.quality = clamp(rival.stats.quality+event.quality,0,99);
+  rival.value = companyValue(rival.stats,rival.cash,rival.recurring);
+  state.lastRivalMove = rival.name+" used "+move.name+". Revenue "+money(revenue)+", costs "+money(expenses)+".";
+  return {revenue:revenue,expenses:expenses,move:move.name,profit:revenue-expenses};
+}
+function closeDay() {
+  if (state.phase!=="game") return;
+  const before = state.cash;
+  const economy = playerDailyEconomy();
+  const event = state.event ? state.event.player : {};
+  state.cash += economy.revenue - economy.expenses;
+  if (event.cash) { state.cash += event.cash; state.dayCardCash += event.cash; }
+  const pressure = getPressure();
+  let cashDrain = pressure.cashDrain;
+  if (state.shield>0 && cashDrain>0) {
+    const blocked = Math.min(state.shield,cashDrain);
+    state.shield -= blocked;
+    cashDrain -= blocked;
+  }
+  state.cash -= Math.round(cashDrain);
+  let repDrain = pressure.reputationDrain;
+  if (state.shield>0 && repDrain>0) {
+    const blocked = Math.min(state.shield,repDrain);
+    state.shield -= blocked;
+    repDrain -= blocked;
+  }
+  state.stats.reputation = clamp(state.stats.reputation-Math.round(repDrain),0,99);
+  if (event.reputation) state.stats.reputation = clamp(state.stats.reputation+event.reputation,0,99);
+  if (event.quality) state.stats.quality = clamp(state.stats.quality+event.quality,0,99);
+  const rivalResult = rivalDailyTurn();
+  state.weekRevenue += economy.revenue;
+  state.weekExpenses += economy.expenses;
+  state.weekCardCash += state.dayCardCash;
+  const profit = state.cash-before;
+  const result = {
+    day:state.day,revenue:economy.revenue,expenses:economy.expenses,profit:profit,
+    cash:state.cash,playerValue:companyValue(state.stats,state.cash,state.recurring),
+    rivalRevenue:rivalResult.revenue,rivalExpenses:rivalResult.expenses,rivalCash:state.rival.cash,
+    rivalMove:rivalResult.move
+  };
+  state.dayResults.push(result);
+  state.lastDay = result;
+  if (state.cash < -100 || state.stats.reputation <= 0) {
+    state.gameOverReason = state.cash < -100 ? "Your cash ran too low to keep operating." : "Your reputation collapsed and customers stopped coming back.";
+    state.phase = "gameOver";
+  } else if (state.day >= 7) {
+    state.playerValue = companyValue(state.stats,state.cash,state.recurring);
+    state.rivalValue = companyValue(state.rival.stats,state.rival.cash,state.rival.recurring);
+    state.weekWon = state.playerValue >= state.rivalValue;
+    state.phase = "weekResult";
+  } else {
+    state.phase = "dayResult";
+  }
+  render();
+}
+function advanceDay() {
+  if (state.phase!=="dayResult") return;
+  state.day += 1;
+  if (state.day===4) activateEvent();
+  beginDay();
+}
+function activateEvent() {
+  const event = pick(EVENTS);
+  state.event = event;
+  if (event.player.cash) state.cash += event.player.cash;
+  if (event.player.reputation) state.stats.reputation = clamp(state.stats.reputation+event.player.reputation,0,99);
+  if (event.player.quality) state.stats.quality = clamp(state.stats.quality+event.player.quality,0,99);
+  if (event.rival.cash) state.rival.cash += event.rival.cash;
+  if (event.rival.reputation) state.rival.stats.reputation = clamp(state.rival.stats.reputation+event.rival.reputation,0,99);
+  if (event.rival.quality) state.rival.stats.quality = clamp(state.rival.stats.quality+event.rival.quality,0,99);
+}
+function makeRewardOffer() {
+  const options = shuffle(CARDS).filter(c=>!state.deck.includes(c.id));
+  let selected = options.slice(0,3);
+  if (selected.length<3) selected = shuffle(CARDS).slice(0,3);
+  state.rewardCards = selected.map(c=>c.id);
+}
+function continueWeek() {
+  if (state.phase!=="weekResult") return;
+  if (!state.weekWon) { state.phase="gameOver"; state.gameOverReason="Your rival ended the week with a higher company value."; render(); return; }
+  if (state.isFinalBoss) { state.phase="victory"; render(); return; }
+  state.defeatedModifiers.push(state.boss.modifier);
+  makeRewardOffer();
+  state.phase="reward";
+  render();
+}
+function takeReward(id) {
+  if (state.phase!=="reward") return;
+  if (state.deck.includes(id)) state.mastery[id] = Math.min(5,(state.mastery[id]||1)+1);
+  else state.deck.push(id);
+  if (state.week===10 && !state.endless) {
+    state.phase="finalIntro";
+    render();
+    return;
+  }
+  state.week += 1;
+  if (state.endless) {
+    let next = pick(BUSINESSES.filter(b=>b.id!==state.boss.id));
+    setupWeek(next);
+  } else {
+    setupWeek(state.bosses[state.week-1]);
+  }
+}
+function startEndless() {
+  state.endless = true;
+  state.isFinalBoss = false;
+  state.week = 11;
+  state.defeatedModifiers = state.defeatedModifiers.slice();
+  setupWeek(pick(BUSINESSES));
+}
+function currentBossModifierText() {
+  if (state.isFinalBoss) return "All 10 rival modifiers are active at reduced strength.";
+  return state.boss.modifier.description;
+}
+function renderTopline() {
+  const current = state.isFinalBoss ? "FINAL" : String(state.week).padStart(2,"0");
+  let dots = "";
+  for (let i=1;i<=10;i++) dots += '<span class="week-dot '+(i<state.week?"done":i===state.week&&!state.isFinalBoss?"current":"")+'"></span>';
+  return '<div class="game-topline"><div class="run-progress"><span class="eyebrow">'+(state.endless?"ENDLESS RUN":state.isFinalBoss?"FINAL SHOWDOWN":"WEEK "+current+" OF 10")+'</span><div class="week-dots">'+dots+'</div></div><span class="pill">DAY '+state.day+' / 7</span></div>';
+}
+function renderStats() {
+  const pressure = getPressure();
+  return '<div class="stats-row">'+
+    '<div class="stat-chip"><span>Cash</span><strong>'+money(state.cash)+'</strong><small>available</small></div>'+
+    '<div class="stat-chip"><span>Reputation</span><strong>'+state.stats.reputation+'</strong><small>trust</small></div>'+
+    '<div class="stat-chip"><span>Quality</span><strong>'+state.stats.quality+'</strong><small>standard</small></div>'+
+    '<div class="stat-chip"><span>Reach</span><strong>'+state.stats.reach+'</strong><small>audience</small></div>'+
+    '<div class="stat-chip"><span>Efficiency</span><strong>'+state.stats.efficiency+'</strong><small>capacity '+state.stats.capacity+'</small></div>'+
+  '</div>';
+}
+function renderHandCard(id) {
+  const card = getCard(id);
+  const category = CATEGORIES[card.category];
+  const level = state.mastery[id]||1;
+  const cost = currentCardCost(card);
+  const valid = state.energy>=cost && state.cash>=(card.effect.cashCost||0);
+  const hint = state.cash<(card.effect.cashCost||0) ? "NEED "+money(card.effect.cashCost) : state.energy<cost ? "LOW ENERGY" : "PLAY";
+  return '<button class="business-card" data-action="play-card" data-card="'+id+'" '+(!valid?'disabled':'')+'>'+
+    '<div class="card-top"><span class="category-tag '+category.tone+'">'+card.category+'</span><span class="card-cost">'+cost+'</span></div>'+
+    '<div class="card-symbol">'+categorySymbols[card.category]+'</div><h4>'+escapeHtml(card.name)+'</h4>'+
+    '<p class="card-description">'+escapeHtml(card.description)+'</p>'+
+    '<div class="card-bottom"><span class="card-level">LEVEL '+level+'</span><span class="card-play-hint">'+hint+'</span></div></button>';
+}
+function renderSidebar() {
+  const pressure = getPressure();
+  const value = companyValue(state.stats,state.cash,state.recurring);
+  return '<aside class="sidebar">'+
+    '<div class="panel side-panel"><div class="side-title"><h3>Your company</h3><span>LIVE VALUE</span></div><div class="company-value">'+money(value)+'</div><div class="value-caption">Cash plus the value of your business</div>'+
+      '<div class="mini-stats">'+
+        '<div class="mini-stat"><span>Daily recurring sales</span><strong>'+money(state.recurring)+'</strong></div>'+
+        '<div class="mini-stat"><span>Daily cost savings</span><strong>'+money(state.discount)+'</strong></div>'+
+        '<div class="mini-stat"><span>Shield</span><strong>'+state.shield+'</strong></div>'+
+        '<div class="mini-stat"><span>Cards in deck</span><strong>'+state.deck.length+'</strong></div>'+
+      '</div></div>'+
+    '<div class="rival-card"><span class="eyebrow">'+(state.isFinalBoss?"FINAL BOSS":"THIS WEEK\\'S RIVAL")+'</span><h3>'+escapeHtml(state.rival.name)+'</h3><p>'+(state.isFinalBoss?"Every rival ability is working together.":escapeHtml(state.boss.title))+'</p><div class="rival-money"><div><span>Rival cash</span><strong>'+money(state.rival.cash)+'</strong></div><div style="text-align:right"><span>Company value</span><strong>'+money(companyValue(state.rival.stats,state.rival.cash,state.rival.recurring))+'</strong></div></div><div class="rival-action">'+escapeHtml(state.lastRivalMove)+'</div></div>'+
+    '<div class="panel side-panel"><div class="side-title"><h3>Rival pressure</h3><span>ACTIVE</span></div><div class="small muted">'+escapeHtml(currentBossModifierText())+'</div></div>'+
+  '</aside>';
+}
+function renderGame() {
+  const costTax = Math.ceil(getPressure().energyTax);
+  const pips = Array.from({length:5},(_,i)=>'<span class="energy-pip '+(i<state.energy?'full':'')+'"></span>').join("");
+  const hand = state.hand.length ? state.hand.map(renderHandCard).join("") : '<div class="small muted" style="padding:25px">No cards left in your hand. Close the day to continue.</div>';
+  screen.innerHTML = renderTopline()+
+    '<div class="game-layout"><section class="game-main">'+
+      '<div class="panel day-panel"><div class="day-heading"><div><span class="eyebrow">'+escapeHtml(state.classDef.name)+' · DAY '+state.day+'</span><h2>Make today count.</h2><div class="day-subtitle">Play cards, earn revenue, pay your costs, then let the rival take their turn.</div></div><div class="energy-wrap"><div class="energy-number">'+state.energy+' / 5 ENERGY'+(costTax&&!state.energyTaxUsed?' · +'+costTax+' FIRST CARD':'')+'</div><div class="energy-pips">'+pips+'</div></div></div>'+renderStats()+'</div>'+
+      '<div class="panel boss-strip"><div class="boss-info"><span class="eyebrow">WEEKLY RIVAL · '+(state.isFinalBoss?"THE FINAL TEST":"COMPANY VALUE RACE")+'</span><h3>'+escapeHtml(state.rival.name)+'</h3><p>'+escapeHtml(state.isFinalBoss?FINAL_BOSS.description:state.boss.title+" · "+state.boss.modifier.label)+'</p><span class="boss-modifier">'+escapeHtml(state.isFinalBoss?"COMBINED MODIFIERS":state.boss.modifier.label)+'</span></div><div class="boss-value"><span>Rival value</span><strong>'+money(companyValue(state.rival.stats,state.rival.cash,state.rival.recurring))+'</strong></div></div>'+
+      eventBanner()+
+      '<div class="panel hand-panel"><div class="hand-title"><h3>Your hand</h3><span>'+state.hand.length+' cards · choose what to play</span></div><div class="hand-grid">'+hand+'</div><div class="card-footer"><p>Three cards from the same category trigger a category bonus. A card levels up every three times you play it.</p><button class="soft-button" data-action="end-day">Close the day</button></div></div>'+
+    '</section>'+renderSidebar()+'</div>';
+}
+function renderDayResult() {
+  const d = state.lastDay;
+  screen.innerHTML = renderTopline()+
+    '<div class="result-layout"><div class="result-hero"><span class="eyebrow">DAY '+d.day+' CLOSED</span><h2>Here is how today went.</h2><p>Your day is complete. Your rival has also finished its turn.</p></div>'+
+    '<div class="comparison"><div class="panel comparison-card player"><span class="eyebrow">YOUR BUSINESS</span><h3>Daily results</h3><div class="big-value">'+signedMoney(d.profit)+'</div><div class="value-caption">Change in cash today</div><div class="result-metrics"><div class="result-line"><span>Revenue</span><strong>'+money(d.revenue)+'</strong></div><div class="result-line"><span>Operating costs</span><strong>'+money(d.expenses)+'</strong></div><div class="result-line"><span>Cash balance</span><strong>'+money(d.cash)+'</strong></div><div class="result-line"><span>Company value</span><strong>'+money(d.playerValue)+'</strong></div></div></div>'+
+    '<div class="panel comparison-card rival"><span class="eyebrow">RIVAL BUSINESS</span><h3>'+escapeHtml(state.rival.name)+'</h3><div class="big-value">'+signedMoney(d.rivalRevenue-d.rivalExpenses)+'</div><div class="value-caption">Rival daily profit</div><div class="result-metrics"><div class="result-line"><span>Revenue</span><strong>'+money(d.rivalRevenue)+'</strong></div><div class="result-line"><span>Operating costs</span><strong>'+money(d.rivalExpenses)+'</strong></div><div class="result-line"><span>Cash balance</span><strong>'+money(d.rivalCash)+'</strong></div><div class="result-line"><span>Last move</span><strong>'+escapeHtml(d.rivalMove)+'</strong></div></div></div></div>'+
+    '<div class="day-ledger panel"><h3>Week so far</h3><div class="ledger-grid">'+renderLedger()+'</div></div>'+
+    '<div class="button-row" style="justify-content:center;margin-top:20px"><button class="primary-button" data-action="next-day">Open day '+(state.day+1)+'</button></div></div>';
+}
+function renderLedger() {
+  return state.dayResults.map(d=>'<div class="ledger-day"><span>DAY '+d.day+'</span><strong>'+signedMoney(d.profit)+'</strong><small>Rival '+money(d.rivalCash)+'</small></div>').join("");
+}
+function renderWeekResult() {
+  const player = state.playerValue;
+  const rival = state.rivalValue;
+  const won = state.weekWon;
+  const title = state.isFinalBoss ? (won?"The Boardroom is beaten.":"The Boardroom won.") : (won?"You outclassed the rival.":"The rival outclassed you.");
+  const subtitle = state.isFinalBoss ? "The final showdown is decided by company value after seven business days." : "Your company value is compared with the rival after seven business days.";
+  const actionLabel = !won ? "Start a new run" : state.isFinalBoss ? "Finish the run" : "See your reward";
+  const ledger = state.dayResults.map(d=>'<div class="ledger-day"><span>DAY '+d.day+'</span><strong>'+money(d.playerValue)+'</strong><small>Rival '+money(d.rivalCash)+'</small></div>').join("");
+  screen.innerHTML = renderTopline()+
+    '<div class="result-layout"><div class="result-hero"><span class="eyebrow">'+(state.isFinalBoss?"FINAL SHOWDOWN RESULTS":"WEEK "+state.week+" RESULTS")+'</span><h2>'+title+'</h2><p>'+subtitle+'</p></div>'+
+    '<div class="comparison"><div class="panel comparison-card player"><span class="eyebrow">YOUR COMPANY</span><h3>'+escapeHtml(state.classDef.name)+'</h3><div class="big-value">'+money(player)+'</div><div class="value-caption">Final company value</div><div class="result-metrics"><div class="result-line"><span>Revenue earned</span><strong>'+money(state.weekRevenue)+'</strong></div><div class="result-line"><span>Operating costs</span><strong>'+money(state.weekExpenses)+'</strong></div><div class="result-line"><span>Card and event cash</span><strong>'+signedMoney(state.weekCardCash)+'</strong></div><div class="result-line"><span>Cash at close</span><strong>'+money(state.cash)+'</strong></div></div></div>'+
+    '<div class="panel comparison-card rival"><span class="eyebrow">RIVAL COMPANY</span><h3>'+escapeHtml(state.rival.name)+'</h3><div class="big-value">'+money(rival)+'</div><div class="value-caption">Final company value</div><div class="result-metrics"><div class="result-line"><span>Cash at close</span><strong>'+money(state.rival.cash)+'</strong></div><div class="result-line"><span>Reputation</span><strong>'+state.rival.stats.reputation+'</strong></div><div class="result-line"><span>Quality</span><strong>'+state.rival.stats.quality+'</strong></div><div class="result-line"><span>Reach</span><strong>'+state.rival.stats.reach+'</strong></div></div></div></div>'+
+    '<div class="day-ledger panel"><h3>Company value through the week</h3><div class="ledger-grid">'+ledger+'</div></div>'+
+    '<div class="button-row" style="justify-content:center;margin-top:20px"><button class="'+(won?'primary-button':'secondary-button')+'" data-action="'+(won?'week-continue':'restart')+'">'+actionLabel+'</button></div></div>';
+}
+function renderReward() {
+  const cards = state.rewardCards.map(id=>{
+    const card=getCard(id);
+    const cat=CATEGORIES[card.category];
+    const owned=state.deck.includes(id);
+    return '<button class="business-card" data-action="take-reward" data-card="'+id+'"><div class="card-top"><span class="category-tag '+cat.tone+'">'+card.category+'</span><span class="card-cost">'+card.cost+'</span></div><div class="card-symbol">'+categorySymbols[card.category]+'</div><h4>'+escapeHtml(card.name)+'</h4><p class="card-description">'+escapeHtml(card.description)+'</p><div class="card-bottom"><span class="card-level">'+(owned?"OWNED · UPGRADE":"NEW CARD")+'</span><span class="card-play-hint">CHOOSE</span></div></button>';
+  }).join("");
+  screen.innerHTML = '<div class="reward-layout"><div class="section-head"><span class="eyebrow">WEEK '+state.week+' CLEARED</span><h2>Your business is growing.</h2><p>Choose one card to add to your deck. If you already own it, the card gains a level immediately.</p></div><div class="reward-grid">'+cards+'</div><div class="reward-choice">Your deck contains '+state.deck.length+' cards. Card levels also increase every three plays.</div></div>';
+}
+function renderFinalIntro() {
+  const list = state.defeatedModifiers.map(m=>'<span class="pill" style="margin:4px">'+escapeHtml(m.label)+'</span>').join("");
+  screen.innerHTML = '<div class="result-layout"><div class="result-hero"><span class="eyebrow">WEEK 10 COMPLETE</span><h2>One company left.</h2><p>You have outgrown ten rivals. The Boardroom has collected their playbooks and is bringing every strategy to the final challenge.</p></div><div class="panel" style="padding:25px;text-align:center"><div class="eyebrow">THE FINAL BOSS</div><h2 style="margin:8px 0">The Boardroom</h2><p class="muted small" style="max-width:600px;margin:0 auto 18px">Its daily turns are stronger, and all ten rival modifiers will pressure your business together. Your card deck, stats, and cash carry into this final seven-day showdown.</p><div style="display:flex;justify-content:center;flex-wrap:wrap;margin-bottom:20px">'+list+'</div><button class="primary-button" data-action="start-final">Face The Boardroom</button></div></div>';
+}
+function renderVictory() {
+  screen.innerHTML = '<div class="gameover-card panel"><div class="gameover-icon" style="background:#e3eddf;color:#66846b">10</div><span class="eyebrow">THE FINAL BOSS IS DEFEATED</span><h2>You built a business that lasted.</h2><p class="muted">You beat The Boardroom after ten weeks. You can end the run here or give in to corruption and keep going in endless mode, where rivals grow stronger every week.</p><div class="button-row" style="justify-content:center"><button class="primary-button" data-action="endless">Give in to corruption</button><button class="secondary-button" data-action="restart">Start over</button></div></div>';
+}
+function renderGameOver() {
+  screen.innerHTML = '<div class="gameover-card panel"><div class="gameover-icon">×</div><span class="eyebrow">RUN OVER</span><h2>Your business could not keep up.</h2><p class="muted">'+escapeHtml(state.gameOverReason)+' Every run starts from $0 with a fresh class, starter wheel, rivals, and deck. Nothing carries over.</p><div class="button-row" style="justify-content:center"><button class="primary-button" data-action="restart">Start a fresh run</button><button class="secondary-button" data-action="menu">Main menu</button></div></div>';
+}
+function render() {
+  if (state.phase==="menu") renderMenu();
+  if (state.phase==="class") renderClassSelect();
+  if (state.phase==="wheel") renderWheel();
+  if (state.phase==="game") renderGame();
+  if (state.phase==="dayResult") renderDayResult();
+  if (state.phase==="weekResult") renderWeekResult();
+  if (state.phase==="reward") renderReward();
+  if (state.phase==="finalIntro") renderFinalIntro();
+  if (state.phase==="victory") renderVictory();
+  if (state.phase==="gameOver") renderGameOver();
+}
+function openHelp() {
+  modalRoot.innerHTML = '<div class="modal-backdrop" data-action="close-modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="help-title"><button class="modal-close" data-action="close-modal" aria-label="Close">×</button><span class="eyebrow">QUICK GUIDE</span><h2 id="help-title">How to run your business</h2>'+
+    '<div class="modal-section"><strong>1. Build your opening deck</strong><p>Choose a class, then spin for three starter cards. You also receive five shared starter cards. Each class has different stats and a different starter pool.</p></div>'+
+    '<div class="modal-section"><strong>2. Play each day</strong><p>Each day gives you five energy and five cards. Cards cost energy. Play cards to earn cash, improve stats, create recurring revenue, lower costs, draw more cards, or gain energy. You can close the day whenever you are ready.</p></div>'+
+    '<div class="modal-section"><strong>3. Build category chains</strong><p>Play three cards from the same category in one day to trigger a bonus. Marketing builds reach, Operations improves efficiency, Product raises quality, Finance adds cash, and Community builds reputation and protection.</p></div>'+
+    '<div class="modal-section"><strong>4. Beat the weekly rival</strong><p>Your rival starts each week with the same cash you have at the start of that week. It takes its own turn after yours each day. Beat its company value after seven days to move on. Each rival has one unique modifier.</p></div>'+
+    '<div class="modal-section"><strong>5. Grow your cards</strong><p>Every card levels up after three plays. After a weekly win, choose one card. A new card joins your deck. Choosing a card you already own raises its level.</p></div>'+
+    '<div class="modal-section"><strong>6. Finish the run</strong><p>Events arrive halfway through each week and affect both companies until the week ends. Beat ten rivals, then face The Boardroom with all ten rival modifiers active. Endless mode follows the final victory.</p></div>'+
+    '<p class="small">This prototype runs locally in your browser. It does not create accounts or save run progress. Refreshing the page starts a fresh run.</p></div></div>';
+}
+function closeHelp() { modalRoot.innerHTML=""; }
+function handleAction(event) {
+  const target = event.target.closest("[data-action]");
+  if (!target) return;
+  const action = target.dataset.action;
+  if (action==="close-modal") { if (target.classList.contains("modal-backdrop") || target.classList.contains("modal-close")) closeHelp(); return; }
+  if (action==="help") { openHelp(); return; }
+  if (action==="start") { selectedClassId=CLASSES[0].id; state.phase="class"; render(); return; }
+  if (action==="select-class") { selectedClassId=target.dataset.class; render(); return; }
+  if (action==="begin-wheel") { state.starterCards=[]; state.wheelSpinning=false; state.phase="wheel"; render(); return; }
+  if (action==="spin-wheel") {
+    state.wheelSpinning=true; render();
+    const wheel=$("wheel");
+    if (wheel) { wheel.style.transition="transform 7s linear"; wheel.style.transform="rotate(2160deg)"; }
+    const status=$("wheel-status"); if(status) status.textContent="The wheel is moving. Stop whenever you are ready.";
+    return;
+  }
+  if (action==="stop-wheel") {
+    const c=CLASSES.find(x=>x.id===selectedClassId);
+    state.starterCards=shuffle(c.starterPool).slice(0,3);
+    state.wheelSpinning=false;
+    const wheel=$("wheel");
+    if(wheel) { const end=2700+Math.random()*360; wheel.style.transition="transform 1.5s cubic-bezier(.12,.7,.15,1)"; wheel.style.transform="rotate("+end+"deg)"; }
+    if(wheelTimer) clearTimeout(wheelTimer);
+    wheelTimer=setTimeout(()=>{render();},1550);
+    const status=$("wheel-status"); if(status) status.textContent="The wheel is slowing down...";
+    return;
+  }
+  if (action==="take-starters") { startRun(); return; }
+  if (action==="play-card") { playCard(target.dataset.card); return; }
+  if (action==="end-day") { closeDay(); return; }
+  if (action==="next-day") { advanceDay(); return; }
+  if (action==="week-continue") { continueWeek(); return; }
+  if (action==="take-reward") { takeReward(target.dataset.card); return; }
+  if (action==="start-final") { setupFinalBoss(); return; }
+  if (action==="endless") { startEndless(); return; }
+  if (action==="restart") { restartRun(); return; }
+  if (action==="menu") { state.phase="menu"; render(); return; }
+}
+function restartRun() {
+  if (wheelTimer) clearTimeout(wheelTimer);
+  state.phase="menu";
+  state.week=1;state.day=1;state.classId=null;state.classDef=null;state.stats=null;state.cash=0;
+  state.deck=[];state.hand=[];state.mastery={};state.playCounts={};state.starterCards=[];
+  state.bosses=[];state.boss=null;state.rival=null;state.activeModifiers=[];state.defeatedModifiers=[];
+  state.event=null;state.dayResults=[];state.weekResults=[];state.rewardCards=[];state.endless=false;state.isFinalBoss=false;
+  state.recurring=0;state.discount=0;state.shield=0;state.wheelSpinning=false;selectedClassId=CLASSES[0].id;
+  closeHelp();render();
+}
+screen.addEventListener("click",handleAction);
+modalRoot.addEventListener("click",handleAction);
+$("help-button").addEventListener("click",openHelp);
+$("brand-home").addEventListener("click",event=>{event.preventDefault();if(state.phase==="menu")return;restartRun();});
+render();
