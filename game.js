@@ -70,7 +70,7 @@ function plannedEnergyCost(ids){
  const tax=Math.ceil(getPressure().energyTax);
  for(let i=0;i<ids.length;i++){
   const card=getCard(ids[i]);if(!card)continue;let cost=card.cost;
-  if(card.category==="Product"&&workOrders>0){cost=Math.max(1,cost-1);workOrders--;}
+  if(card.category==="Product"&&workOrders>0&&cost>1){cost--;workOrders--;}
   if(queuedDiscount>0){cost--;queuedDiscount--;}
   if(card.category==="Operations"&&state.passives.includes("operations-rhythm")&&!operationsUsed)cost--;
   if(first&&state.passives.includes("first-mover"))cost--;
@@ -89,7 +89,7 @@ function projectedEnergyRemaining(ids){
  const tax=Math.ceil(getPressure().energyTax);
  for(let i=0;i<ids.length;i++){
   const card=getCard(ids[i]);if(!card)continue;let cost=card.cost;
-  if(card.category==="Product"&&workOrders>0){cost=Math.max(1,cost-1);workOrders--;}
+  if(card.category==="Product"&&workOrders>0&&cost>1){cost--;workOrders--;}
   if(queuedDiscount>0){cost--;queuedDiscount--;}
   if(card.category==="Operations"&&state.passives.includes("operations-rhythm")&&!operationsUsed)cost--;
   if(first&&state.passives.includes("first-mover"))cost--;
@@ -191,7 +191,7 @@ function renderClassSelect() {
     }).join("");
     if(id&&!spinning){
       const card=getCard(id);
-      return '<div class="slot-window '+(state.wheelRevealing?'slot-reveal':'')+'"><div class="slot-result"><span class="slot-result-icon">'+categorySymbols[card.category]+'</span><strong>'+escapeHtml(card.name)+'</strong>'+rarityMarkup(card)+'<small>'+card.category+'</small><em class="slot-result-impact">'+escapeHtml(cardImpactText(card))+'</em></div></div>';
+      return '<div class="slot-window '+(state.wheelRevealing?'slot-reveal':'')+'"><div class="slot-result '+cardRarityClass(card)+'"><span class="slot-result-icon">'+categorySymbols[card.category]+'</span><strong>'+escapeHtml(card.name)+'</strong><small>'+card.category+'</small><em class="slot-result-impact">'+escapeHtml(cardImpactText(card))+'</em></div></div>';
     }
     return '<div class="slot-window"><div class="slot-reel '+(spinning?'spinning':'')+'"><div class="slot-roll">'+(noise+noise+noise)+'</div></div></div>';
   }).join("");
@@ -205,7 +205,7 @@ function renderStaticCard(id) {
   const card = getCard(id);
   if (!card) return "";
   const category = CATEGORIES[card.category];
-  return '<div class="business-card"><div class="card-top"><span class="category-tag '+category.tone+'">'+card.category+'</span><span class="card-cost">'+card.cost+'</span></div>'+
+  return '<div class="business-card '+cardRarityClass(card)+'"><div class="card-top"><span class="category-tag '+category.tone+'">'+card.category+'</span><span class="card-cost">'+card.cost+'</span></div>'+
     '<div class="card-symbol">'+categorySymbols[card.category]+'</div><h4>'+escapeHtml(card.name)+'</h4><p class="card-description">'+escapeHtml(card.description)+'</p><div class="card-bottom"><span class="card-level">STARTER CARD</span><span class="card-play-hint">READY</span></div></div>';
 }
 function startRun() {
@@ -309,7 +309,7 @@ function drawCards(count){
 }
 function currentCardCost(card,slot){
  const pressure=getPressure();let cost=card.cost;
- if(card.category==="Product"&&state.resources.workOrders>0)cost=Math.max(1,cost-1);
+ if(card.category==="Product"&&state.resources.workOrders>0&&cost>1)cost--;
  if(state.flags.workOrderDiscount>0)cost--;
  if(card.category==="Operations"&&state.passives.includes("operations-rhythm")&&!state.flags.operationsPassiveUsed)cost--;
  if(state.dayPlayedCards.length===0&&state.passives.includes("first-mover"))cost--;
@@ -485,7 +485,7 @@ function resolveCard(id,slot){
  if(state.flags.workOrderDiscount>0)state.flags.workOrderDiscount--;
  state.cash-=cashCost;
  const cashBeforeCardEffects=state.cash,salesBeforeCardEffects=state.nextRevenue;
- if(card.category==="Product"&&state.resources.workOrders>0)spendResource("workOrders",1);
+ if(card.category==="Product"&&state.resources.workOrders>0&&card.cost>1)spendResource("workOrders",1);
  applyCardEffect(card.effect,card,slot);
  const previous=state.lastPlayedCardCategory;
  if(previous){
@@ -780,12 +780,12 @@ function applyTutorialSpotlight(){
 function renderResourceBar(){
  const r=state.resources;
  const items=[
-  ["↗","Leads",r.leads,"Potential customers. Product cards spend these to create sales."],
-  ["♡","Loyalty",r.loyalty,"Repeat customers. Spend on subscriptions or turn into Leads."],
-  ["▦","Work Orders",r.workOrders,"One lowers the next Product card by 1 energy. Product cards still cost at least 1."],
-  ["□","Stock",r.stock,"The next Product card uses 1 Stock for $7 extra sales. Unused Stock carries over."],
-  ["$","Reserve",money(r.reserve),"Set-aside cash. It returns at day close with a 20% bonus."],
-  ["◇","Protection",state.shield,"Blocks rival pressure. 1 point prevents up to $5 cash loss or 1 Reputation loss."]
+  ["LD","Leads",r.leads,"Potential customers. Product cards spend these to create sales."],
+  ["LY","Loyalty",r.loyalty,"Repeat customers. Spend on subscriptions or turn into Leads."],
+  ["WO","Work Orders",r.workOrders,"One lowers the next Product card costing 2+ energy by 1. Work Orders are capped at 2."],
+  ["ST","Stock",r.stock,"The next Product card uses 1 Stock for $7 extra sales. Unused Stock carries over."],
+  ["$","Reserve",money(r.reserve),"Set-aside funds. They return at day close with a 20% bonus."],
+  ["PR","Protection",state.shield,"Blocks rival pressure. 1 point prevents up to $5 cash loss or 1 Reputation loss."]
  ];
  return '<section class="resource-panel" aria-label="Business resources"><div class="resource-heading"><h3>Business resources</h3><span>Quick guide</span></div><div class="resource-grid">'+items.map(([icon,name,value,detail])=>'<div class="resource-chip"><span class="resource-icon">'+icon+'</span><div class="resource-copy"><div class="resource-label">'+name+'</div><strong>'+value+'</strong><p>'+detail+'</p></div></div>').join("")+'</div></section>';
 }
