@@ -1,10 +1,10 @@
 /* Content is data-driven so new cards, classes and rivals can be added without changing the game loop. */
 const CATEGORIES = {
-  Marketing: { tone: "coral", role: "Bring more people through the door" },
-  Operations: { tone: "sage", role: "Make each day run better" },
-  Product: { tone: "lavender", role: "Improve what you sell" },
-  Finance: { tone: "gold", role: "Turn money into momentum" },
-  Community: { tone: "blue", role: "Build trust and protect your name" }
+  Marketing: { tone: "coral", role: "Create demand and attract new customers", detail:"Marketing builds reach and creates short bursts of extra sales. It works best before Product or Community cards." },
+  Operations: { tone: "sage", role: "Lower costs and improve how work gets done", detail:"Operations increases efficiency, reduces daily expenses, and helps the business handle more work. Pair it after Finance." },
+  Product: { tone: "lavender", role: "Raise quality and increase the value of each sale", detail:"Product raises quality and creates stronger offers. Play it after Marketing to turn attention into sales." },
+  Finance: { tone: "gold", role: "Generate cash and reduce operating costs", detail:"Finance provides immediate cash, recurring income, and savings. It can set up Operations cards for extra efficiency." },
+  Community: { tone: "blue", role: "Build reputation, loyalty, and protection", detail:"Community improves reputation and customer loyalty. It sets up Marketing cards to bring in more customers." }
 };
 
 const CLASSES = [
@@ -12,7 +12,8 @@ const CLASSES = [
     id: "corner-starter",
     name: "Corner Starter",
     subtitle: "The neighborhood favourite",
-    description: "A steady start with loyal customers and a dependable routine.",
+    description: "A neighborhood business with dependable customers and steady operations.",
+    classDetail: "Best for steady growth. High reputation gives you a reliable customer base, while balanced stats make it easier to adapt to different rivals.",
     strengths: "Strong reputation · balanced operations",
     stats: { reputation: 13, quality: 8, reach: 4, efficiency: 5, capacity: 3 },
     overhead: 8,
@@ -22,7 +23,8 @@ const CLASSES = [
     id: "maker-studio",
     name: "Maker Studio",
     subtitle: "The quality-first builder",
-    description: "Smaller reach, excellent work, and room to build something people remember.",
+    description: "A quality-first workshop that makes fewer things, but makes them well.",
+    classDetail: "Best for premium products and careful operations. Starts with the highest quality and strong efficiency, but low reach means you must work to find customers.",
     strengths: "High quality · efficient production",
     stats: { reputation: 8, quality: 14, reach: 3, efficiency: 8, capacity: 2 },
     overhead: 6,
@@ -32,7 +34,8 @@ const CLASSES = [
     id: "growth-agency",
     name: "Growth Agency",
     subtitle: "The bold market mover",
-    description: "A bigger audience and a strong public profile, with more to manage.",
+    description: "A bold brand with a larger audience and higher daily running costs.",
+    classDetail: "Best for fast customer growth. Starts with high reach and reputation, but low efficiency makes daily expenses harder to control.",
     strengths: "High reach · strong reputation",
     stats: { reputation: 12, quality: 7, reach: 9, efficiency: 3, capacity: 4 },
     overhead: 11,
@@ -82,6 +85,73 @@ const CARDS = [
   { id:"brand-refresh", name:"Brand Refresh", category:"Community", cost:2, description:"Make your business easier to remember. Gain 3 reputation and 1 reach.", effect:{ reputation:3, reach:1 } },
   { id:"repeat-order", name:"Repeat Order System", category:"Product", cost:2, description:"Make the next purchase easier. Gain 3 recurring revenue and 1 capacity.", effect:{ recurring:3, capacity:1 } }
 ];
+
+
+
+/* Balance layer. Keep card definitions above readable; tune costs and effects here. */
+const CARD_TUNING = {
+  "neighbourhood-flyers": {cost:2,effect:{reach:2,nextRevenue:8}},
+  "word-of-mouth": {cost:2,effect:{reputation:2,nextRevenue:6}},
+  "loyalty-stamps": {cost:3,effect:{recurring:3,reputation:1}},
+  "community-board": {cost:1,effect:{reputation:1,reach:1}},
+  "quick-menu": {cost:2,effect:{quality:2,nextRevenue:5}},
+  "tidy-routine": {cost:1,effect:{efficiency:2}},
+  "bulk-order": {cost:2,effect:{cashCost:10,discount:4}},
+  "cash-flow-map": {cost:2,effect:{cash:14,efficiency:1}},
+  "local-partnership": {cost:3,effect:{reach:2,recurring:4}},
+  "welcome-bundle": {cost:3,effect:{reach:3,nextRevenue:12}},
+  "customer-care": {cost:1,effect:{reputation:2}},
+  "service-standard": {cost:2,effect:{quality:2,efficiency:1}},
+  "craft-showcase": {cost:3,effect:{reach:2,quality:2}},
+  "signature-release": {cost:3,effect:{quality:3,nextRevenue:10}},
+  "prototype-lab": {cost:3,effect:{quality:3,capacity:1}},
+  "quality-check": {cost:2,effect:{quality:2,cash:5}},
+  "process-board": {cost:1,effect:{efficiency:2}},
+  "batch-work": {cost:2,effect:{capacity:1,cash:8}},
+  "tool-library": {cost:2,effect:{cashCost:8,efficiency:3}},
+  "preorder-window": {cost:2,effect:{cash:18,recurring:2}},
+  "social-campaign": {cost:3,effect:{reach:4}},
+  "launch-event": {cost:3,effect:{nextRevenue:18,reputation:1}},
+  "trend-watch": {cost:2,effect:{reach:2,draw:1}},
+  "referral-drive": {cost:3,effect:{reach:3,recurring:3}},
+  "early-invoice": {cost:1,effect:{cash:12,energy:1}},
+  "reinvest-returns": {cost:3,effect:{cashCost:12,reach:2,quality:2}},
+  "smart-budget": {cost:2,effect:{discount:4,efficiency:1}},
+  "staff-huddle": {cost:2,effect:{efficiency:1,capacity:1,energy:1}},
+  "customer-survey": {cost:2,effect:{reputation:2,quality:1}},
+  "premium-packaging": {cost:3,effect:{quality:3,reputation:2}},
+  "flash-special": {cost:2,effect:{nextRevenue:15,reach:1}},
+  "supplier-terms": {cost:2,effect:{discount:4,cash:8}},
+  "backup-plan": {cost:1,effect:{shield:2,efficiency:1}},
+  "press-feature": {cost:3,effect:{reputation:3,reach:2}},
+  "limited-run": {cost:3,effect:{quality:2,nextRevenue:16}},
+  "after-hours": {cost:2,effect:{cash:10,recurring:5}},
+  "price-review": {cost:2,effect:{cash:12,quality:1}},
+  "team-cross-train": {cost:3,effect:{efficiency:2,capacity:1}},
+  "brand-refresh": {cost:2,effect:{reputation:2,reach:1}},
+  "repeat-order": {cost:3,effect:{recurring:3,capacity:1}}
+};
+CARDS.forEach(card => {
+  const tuned = CARD_TUNING[card.id];
+  if (tuned) {
+    card.cost = tuned.cost;
+    card.effect = tuned.effect;
+  }
+});
+
+/* Play order matters. The second category receives the listed chain bonus. */
+const CATEGORY_CHAINS = {
+  "Community>Marketing": {label:"Local buzz",detail:"Neighbourhood trust brings new customers.",effect:{reach:1,nextRevenue:8}},
+  "Marketing>Product": {label:"Demand meets quality",detail:"Turn fresh attention into stronger sales.",effect:{quality:1,nextRevenue:10}},
+  "Product>Marketing": {label:"Showcase launch",detail:"A better offer gives the campaign more pull.",effect:{reach:2}},
+  "Finance>Operations": {label:"Lean investment",detail:"Use cash planning to improve the workflow.",effect:{efficiency:2}},
+  "Operations>Finance": {label:"Waste-free cashflow",detail:"Efficient operations unlock extra savings.",effect:{cash:10,discount:2}},
+  "Marketing>Community": {label:"Customer connection",detail:"New attention becomes lasting trust.",effect:{reputation:2}},
+  "Community>Product": {label:"Made for regulars",detail:"Customer feedback improves the offer.",effect:{quality:2}},
+  "Product>Finance": {label:"Premium pricing",detail:"A stronger product supports higher returns.",effect:{cash:12}},
+  "Finance>Marketing": {label:"Funded campaign",detail:"Put the budget behind customer growth.",effect:{reach:2}},
+  "Operations>Product": {label:"Consistent quality",detail:"A reliable process improves the product.",effect:{quality:1,capacity:1}}
+};
 
 const BUSINESSES = [
   { id:"cinder-and-co", name:"Cinder & Co.", title:"The price-cutting chain", mood:"cinder", modifier:{kind:"revenueCut",value:0.10,label:"Undercut Pricing",description:"Their constant discounts make your daily revenue 10% lower."}, stats:{reputation:11,quality:8,reach:8,efficiency:5,capacity:5}, overhead:9, moves:[{name:"Weekend Markdown",revenue:18},{name:"Bulk Buying",cost:5},{name:"Loyalty Blitz",reputation:1}] },
