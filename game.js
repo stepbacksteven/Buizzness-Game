@@ -4,7 +4,7 @@ const state = {
   phase:"menu", week:1, day:1, classId:null, classDef:null,
   stats:null, overhead:0, cash:0, deck:[], drawPile:[], discardPile:[], hand:[],
   energy:5, playCounts:{}, categoryPlays:{}, starterCards:[], passives:[], weekPassive:null,
-  resources:{leads:0,loyalty:0,workOrders:0,stock:0,reserve:0}, flags:{}, dayPlayedCards:[], lastTokenGain:null,
+  resources:{leads:0,loyalty:0,workOrders:0,stock:0,reserve:0}, flags:{}, dayPlayedCards:[], lastTokenGain:null, stockCarry:0,
   playfield:[null,null,null,null], dailyOffer:[], selectedCardId:null, processing:false, resolveIndex:-1, resolvedCount:0,
   extraDrawCount:0, drawSwapPending:false, deckViewerOpen:false, tutorialActive:false, tutorialStep:0,
   lastPlayedCardCategory:null, wheelNoise:[], wheelRevealing:false,
@@ -65,10 +65,11 @@ function cardComboHints(category) {
   });
 }
 function plannedEnergyCost(ids){
- let energy=state.energy,workOrders=state.resources.workOrders||0,first=true,operationsUsed=false,taxUsed=state.energyTaxUsed;
+ let energy=state.energy,workOrders=state.resources.workOrders||0,queuedDiscount=state.flags.workOrderDiscount||0,first=true,operationsUsed=false,taxUsed=state.energyTaxUsed,previous=state.lastPlayedCardCategory;
  const tax=Math.ceil(getPressure().energyTax);
  for(let i=0;i<ids.length;i++){
   const card=getCard(ids[i]);if(!card)continue;let cost=card.cost;
+  if(queuedDiscount>0){cost--;queuedDiscount--;}
   if(card.category==="Product"&&workOrders>0){cost--;workOrders--;}
   if(card.category==="Operations"&&state.passives.includes("operations-rhythm")&&!operationsUsed)cost--;
   if(first&&state.passives.includes("first-mover"))cost--;
@@ -77,15 +78,17 @@ function plannedEnergyCost(ids){
   if(card.category==="Operations")operationsUsed=true;
   if(card.effect.workOrders)workOrders+=card.effect.workOrders;
   if(card.positionBonus&&card.positionBonus.slot===i&&card.positionBonus.effect.workOrders)workOrders+=card.positionBonus.effect.workOrders;
-  first=false;
+  if(card.id==="bundle-builder"&&previous==="Operations"&&workOrders>0){workOrders--;queuedDiscount++;}
+  previous=card.category;first=false;
  }
  return true;
 }
 function projectedEnergyRemaining(ids){
- let energy=state.energy,workOrders=state.resources.workOrders||0,first=true,operationsUsed=false,taxUsed=state.energyTaxUsed;
+ let energy=state.energy,workOrders=state.resources.workOrders||0,queuedDiscount=state.flags.workOrderDiscount||0,first=true,operationsUsed=false,taxUsed=state.energyTaxUsed,previous=state.lastPlayedCardCategory;
  const tax=Math.ceil(getPressure().energyTax);
  for(let i=0;i<ids.length;i++){
   const card=getCard(ids[i]);if(!card)continue;let cost=card.cost;
+  if(queuedDiscount>0){cost--;queuedDiscount--;}
   if(card.category==="Product"&&workOrders>0){cost--;workOrders--;}
   if(card.category==="Operations"&&state.passives.includes("operations-rhythm")&&!operationsUsed)cost--;
   if(first&&state.passives.includes("first-mover"))cost--;
@@ -94,7 +97,8 @@ function projectedEnergyRemaining(ids){
   if(card.category==="Operations")operationsUsed=true;
   if(card.effect.workOrders)workOrders+=card.effect.workOrders;
   if(card.positionBonus&&card.positionBonus.slot===i&&card.positionBonus.effect.workOrders)workOrders+=card.positionBonus.effect.workOrders;
-  first=false;
+  if(card.id==="bundle-builder"&&previous==="Operations"&&workOrders>0){workOrders--;queuedDiscount++;}
+  previous=card.category;first=false;
  }
  return Math.max(0,energy);
 }
@@ -221,6 +225,7 @@ function startRun() {
   state.discount = 0;
   state.shield = 0;
   state.resources = {leads:0,loyalty:0,workOrders:0,stock:0,reserve:0};
+  state.stockCarry = 0;
   state.flags = {};
   state.dayPlayedCards = [];
   state.lastTokenGain = null;
@@ -270,7 +275,7 @@ function resetWeekStats(){
  state.phase="game";
 }
 function resetDailyCardFlags(){
- state.resources={leads:0,loyalty:0,workOrders:0,stock:0,reserve:0};
+ state.resources={leads:0,loyalty:0,workOrders:0,stock:state.stockCarry||0,reserve:0};state.stockCarry=0;
  state.flags={supplierCredit:false,supplierCreditUnused:false,dynamicPricing:false,retargetingPixel:false,couponProductBonus:0,aftercareUses:0,reviewWall:false,referralNetwork:false,referralLoyalty:0,batchScheduler:false,batchSchedulerCategories:[],crossTraining:false,leanProcess:false,leanCategories:[],profitShare:false,profitShareBase:0,profitShareCategories:[],profitShareBonus:0,neighbourhoodMarket:false,neighbourhoodCategories:[],operationsPassiveUsed:false,communityPassiveUsed:false,financePassiveUsed:false,workOrderDiscount:0,limitedDropFourth:false};
  state.dayPlayedCards=[];state.lastTokenGain=null;
 }
@@ -302,6 +307,7 @@ function drawCards(count){
 }
 function currentCardCost(card,slot){
  const pressure=getPressure();let cost=card.cost;
+ if(state.flags.workOrderDiscount>0)cost--;
  if(card.category==="Product"&&state.resources.workOrders>0)cost--;
  if(card.category==="Operations"&&state.passives.includes("operations-rhythm")&&!state.flags.operationsPassiveUsed)cost--;
  if(state.dayPlayedCards.length===0&&state.passives.includes("first-mover"))cost--;
@@ -366,6 +372,7 @@ function applyCardEffect(effect,card,slot){
  if(effect.workOrders)addResource("workOrders",effect.workOrders);
  if(effect.stock)addResource("stock",effect.stock);
  if(effect.reserve)state.resources.reserve+=effect.reserve;
+ if(effect.profitShareBonus)state.flags.profitShareBonus=(state.flags.profitShareBonus||0)+effect.profitShareBonus;
  if(effect.convertLoyaltyToLeads){const n=spendResource("loyalty",effect.convertLoyaltyToLeads);addResource("leads",n);}
  if(effect.spendLeads){
   const spec=effect.spendLeads,spent=spendResource("leads",spec.max===undefined?state.resources.leads:spec.max);
@@ -439,6 +446,7 @@ function resolveCard(id,slot){
  if(cashCost>0&&state.flags.supplierCredit){cashCost=0;state.flags.supplierCredit=false;state.flags.supplierCreditUnused=false;}
  if(state.energy<cost||state.cash<cashCost){state.hand.push(id);state.lastRivalMove="Could not afford "+card.name+". It was returned to your hand.";return;}
  state.energy-=cost;if(getPressure().energyTax>0)state.energyTaxUsed=true;
+ if(state.flags.workOrderDiscount>0)state.flags.workOrderDiscount--;
  state.cash-=cashCost;
  if(card.category==="Product"&&state.resources.workOrders>0)spendResource("workOrders",1);
  applyCardEffect(card.effect,card,slot);
@@ -558,6 +566,7 @@ function finishCloseDay(){
   for(const id of state.hand){const card=getCard(id);if(card&&card.unplayedBonus)applyCardEffect(card.unplayedBonus,card,-1);}
   if(state.flags.supplierCreditUnused){state.cash+=10;state.dayCardCash+=10;}
   if(state.resources.reserve>0){const payout=Math.round(state.resources.reserve*1.2);state.cash+=payout;state.dayCardCash+=payout;}
+ state.stockCarry=state.resources.stock||0;
   if(state.flags.neighbourhoodMarket&&state.flags.neighbourhoodCategories.length>=3){state.cash+=25;state.dayCardCash+=25;}
   if(state.flags.profitShare&&state.flags.profitShareCategories.length>=3){const payout=Math.round(state.flags.profitShareBase*0.15)+(state.flags.profitShareBonus||0);state.cash+=payout;state.dayCardCash+=payout;}
   if(state.passives.includes("category-market")){const distinct=new Set(state.dayPlayedCards.map(id=>getCard(id).category)).size;const payout=distinct*8;state.cash+=payout;state.dayCardCash+=payout;}
