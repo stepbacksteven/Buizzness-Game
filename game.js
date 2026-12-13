@@ -322,7 +322,7 @@ function queueCard(id,index){
  const slot=typeof index==="number"?clamp(index,0,3):state.playfield.findIndex(value=>!value);
  if(slot<0)return false;const next=state.playfield.slice();if(next[slot])return false;next[slot]=id;
  const ordered=next.filter(Boolean);
- if(activeCardCount()>5||!plannedEnergyCost(ordered)||!plannedCashCost(ordered)){state.lastRivalMove="That sequence needs more energy or cash. Try changing the order.";render();return false;}
+ if(activeCardCount()>5||!plannedEnergyCost(next)||!plannedCashCost(next)){state.lastRivalMove="That sequence needs more energy or cash. Try changing the order.";render();return false;}
  state.hand.splice(state.hand.indexOf(id),1);state.playfield=next;state.selectedCardId=null;
  if(state.tutorialActive&&state.tutorialStep===0)state.tutorialStep=1;
  else if(state.tutorialActive&&state.tutorialStep===1&&ordered.length>=2)state.tutorialStep=2;
@@ -332,7 +332,7 @@ function removeFieldCard(index){if(state.processing||state.phase!=="game")return
 function reorderFieldCard(from,to){
  if(state.processing||state.phase!=="game"||from===to||!state.playfield[from])return;
  const next=state.playfield.slice(),id=next[from];if(next[to]){next[from]=next[to];next[to]=id;}else{next[from]=null;next[to]=id;}
- const ordered=next.filter(Boolean);if(!plannedEnergyCost(ordered)||!plannedCashCost(ordered))return;state.playfield=next;render();
+ if(!plannedEnergyCost(next)||!plannedCashCost(next))return;state.playfield=next;render();
 }
 function drawExtraCard(){
  if(state.phase!=="game"||state.processing||state.drawSwapPending||activeCardCount()!==5||!state.drawPile.length)return;
@@ -739,7 +739,7 @@ function renderGame(){
  const firstTax=!state.energyTaxUsed?Math.ceil(getPressure().energyTax):0;
  const hand=state.hand.length?state.hand.map(renderHandCard).join(""):'<div class="small muted" style="padding:25px">No cards in hand.</div>';
  const drawCost=state.extraDrawCount+1;
- const canDraw=state.phase==="game"&&!state.processing&&!state.tutorialActive&&activeCardCount()===5&&state.drawPile.length>0&&energyAvailableForDraw(plannedCards)>=drawCost;
+ const canDraw=state.phase==="game"&&!state.processing&&!state.tutorialActive&&activeCardCount()===5&&state.drawPile.length>0&&energyAvailableForDraw(state.playfield)>=drawCost;
  let drawButton="";
  if(state.drawSwapPending)drawButton='<span class="draw-instruction">Choose a hand card to replace</span><button class="soft-button" data-action="cancel-draw">Cancel</button>';
  else if(activeCardCount()===5&&state.drawPile.length>0)drawButton='<button class="draw-button" data-action="draw-card" '+(!canDraw?'disabled':'')+'><span>Draw</span><strong>'+drawCost+' energy</strong><small>'+state.drawPile.length+' in stockpile</small></button>';
