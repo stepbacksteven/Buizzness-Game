@@ -303,7 +303,7 @@ function resolveCard(id) {
   if(count%3===0)triggerCategoryBonus(card.category);
   state.playCounts[id]=(state.playCounts[id]||0)+1;
   if(state.playCounts[id]%3===0){state.mastery[id]=Math.min(5,(state.mastery[id]||1)+1);state.lastRivalMove="Card mastery: "+card.name+" reached level "+state.mastery[id]+".";}
-  else if(!state.lastRivalMove.includes("chain"))state.lastRivalMove="Resolved "+card.name+".";
+  else if(!chainedThisCard&&count%3!==0)state.lastRivalMove="Resolved "+card.name+".";
 }
 async function resolveQueue() {
   if(state.processing||state.phase!=="game")return;
