@@ -4,29 +4,32 @@ A browser-based business roguelike prototype. It runs entirely in the browser an
 
 ## Play
 
-Open `index.html` locally, or enable GitHub Pages with the included workflow to publish the repository.
+Open `index.html` locally, or use the GitHub Pages deployment for the live version.
 
 ## Current prototype
 
-- Three starting classes with different stats and opening card pools.
-- A roulette-style draft that adds three cards to your starting deck.
+- Three starting classes with different stats and class-specific opening card pools.
+- A three-reel slot-machine draft that randomly selects three starter cards.
 - Forty unique cards across Marketing, Operations, Product, Finance, and Community.
-- Five energy each day, card draw, category chains, card mastery, recurring revenue, and cost reduction.
-- Fifteen rival businesses. Ten are selected and shuffled for each run.
-- A unique weekly modifier and simulated rival business turn for each rival.
-- A random event halfway through each week that affects both businesses for the rest of that week.
-- Weekly company-value comparisons, card rewards, a combined-modifier final boss, and endless mode.
+- Five energy per day and a four-slot planning board. Drag cards from your hand into the board, then resolve them from left to right.
+- Category sequence bonuses that reward playing cards in specific orders.
+- Daily offers with two card choices or a skip. Selected cards join the run deck. Owned cards gain a level.
+- Card mastery, recurring revenue, cost reduction, and card rewards after weekly wins.
+- Fifteen rival businesses. Ten are selected in random order for each run.
+- Unique rival modifiers, daily simulated rival turns, and weekly events affecting both companies.
+- Animated weekly stat comparisons and company-value results.
+- A final boss combining all ten rival modifiers, followed by endless mode.
 - No meta progression or saved run data. Refreshing starts fresh.
 
 ## Project structure
 
 - `index.html`: application shell.
-- `styles.css`: visual design and responsive layout.
-- `data.js`: classes, cards, rival businesses, events, and balance data.
-- `game.js`: game state, daily economy, card play, rival simulation, and progression.
+- `styles.css`: visual design, animations, and responsive layout.
+- `data.js`: classes, cards, balance values, category combos, rival businesses, and events.
+- `game.js`: game state, daily drafts, card planning and resolution, rival simulation, and progression.
 
 Add cards, classes, rivals, or events in `data.js`. The game loop reads from those data collections.
 
 ## Prototype notes
 
-The economy and rival decisions are currently simulated. There is no multiplayer, online leaderboard, backend, account system, or persistent save system.
+The economy and rival decisions are simulated. There is no multiplayer, online leaderboard, backend, account system, or persistent save system.
