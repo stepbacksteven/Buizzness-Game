@@ -336,13 +336,13 @@ function reorderFieldCard(from,to){
 }
 function drawExtraCard(){
  if(state.phase!=="game"||state.processing||state.drawSwapPending||activeCardCount()!==5||!state.drawPile.length)return;
- const cost=state.extraDrawCount+1;if(energyAvailableForDraw(orderedFieldCards())<cost)return;
+ const cost=state.extraDrawCount+1;if(energyAvailableForDraw(state.playfield)<cost)return;
  state.drawSwapPending=true;state.selectedCardId=null;render();
 }
 function replaceWithStockpileCard(id){
  if(!state.drawSwapPending||state.processing||activeCardCount()!==5||!state.drawPile.length)return;
  const index=state.hand.indexOf(id);if(index<0)return;const cost=state.extraDrawCount+1;
- if(energyAvailableForDraw(orderedFieldCards())<cost)return;
+ if(energyAvailableForDraw(state.playfield)<cost)return;
  const replacement=state.drawPile.pop();state.energy-=cost;state.extraDrawCount++;
  state.discardPile.push(id);state.hand[index]=replacement;state.drawSwapPending=false;state.selectedCardId=null;render();
 }
@@ -734,7 +734,7 @@ function renderResourceBar(){
  return '<div class="resource-bar">'+items.filter(([,v])=>Number(v)>0).map(([name,value])=>'<span class="resource-chip"><small>'+name+'</small><strong>'+value+'</strong></span>').join("")+'</div>';
 }
 function renderGame(){
- const plannedCards=orderedFieldCards(),shownEnergy=projectedEnergyRemaining(plannedCards);
+ const plannedCards=orderedFieldCards(),shownEnergy=projectedEnergyRemaining(state.playfield);
  const pips=Array.from({length:Math.max(5,Math.min(8,shownEnergy))},(_,i)=>'<span class="energy-pip '+(i<shownEnergy?'full':'')+'"></span>').join("");
  const firstTax=!state.energyTaxUsed?Math.ceil(getPressure().energyTax):0;
  const hand=state.hand.length?state.hand.map(renderHandCard).join(""):'<div class="small muted" style="padding:25px">No cards in hand.</div>';
