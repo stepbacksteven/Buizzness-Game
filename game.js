@@ -549,6 +549,8 @@ function rivalDailyTurn() {
 }
 function closeDay() {
   if(state.phase!=="game"||state.processing)return;
+  if(state.tutorialActive&&state.tutorialStep!==4)return;
+  if(state.tutorialActive&&state.tutorialStep===4)state.tutorialActive=false;
   if(orderedFieldCards().length){resolveQueue();return;}
   finishCloseDay();
 }
@@ -827,7 +829,7 @@ function render() {
   if(action==="draw-card"){drawExtraCard();return;}
   if(action==="cancel-draw"){state.drawSwapPending=false;render();return;}
   if(action==="view-deck"){if(!state.tutorialActive){state.deckViewerOpen=true;render();}return;}
-  if(action==="close-deck"){state.deckViewerOpen=false;render();return;}
+  if(action==="close-deck"){if(target.classList.contains("deck-viewer-backdrop")||target.classList.contains("modal-close")){state.deckViewerOpen=false;render();}return;}
   if(action==="tutorial-next"){if(state.tutorialStep>=3)return;state.tutorialStep+=1;render();return;}
   if(action==="end-day"){closeDay();return;}
   if(action==="next-day"){advanceDay();return;}
