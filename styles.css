@@ -616,3 +616,12 @@ body:has(.tutorial-shield){overflow:hidden}
 .hand-card .card-description,.daily-offer-card .card-description{font-size:12px;line-height:1.4;color:#576b5c;margin:5px 0;}
 .hand-card .card-impact,.daily-offer-card .card-impact{font-size:13.5px;line-height:1.42;font-weight:750;}
 .hand-card .card-flavor,.daily-offer-card .card-flavor{font-size:11.5px;line-height:1.38;}
+
+.deck-list-card{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:10px 12px;}
+.deck-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.deck-list-card>strong{font-size:14px;line-height:1.25;}
+.deck-list-card>p{margin:0;font-size:12.5px;line-height:1.35;color:#526d5a;font-weight:750;}
+.deck-card-description{font-size:12px;line-height:1.4;color:#748276;}
+.passive-mini{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 8px;padding:8px 0;border-bottom:1px solid #eeeade;}
+.passive-mini strong{font-size:13px;}
+.passive-mini-description{grid-column:1/-1;margin:0;color:#748276;font-size:12px;line-height:1.4;}
