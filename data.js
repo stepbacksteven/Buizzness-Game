@@ -112,7 +112,7 @@ const CARD_TUNING = {
   "preorder-window": {cost:2,effect:{cash:18,recurring:2}},
   "social-campaign": {cost:3,effect:{reach:4}},
   "launch-event": {cost:3,effect:{nextRevenue:18,reputation:1}},
-  "trend-watch": {cost:2,effect:{reach:2,draw:1}},
+  "trend-watch": {cost:2,effect:{reach:2,nextRevenue:7}},
   "referral-drive": {cost:3,effect:{reach:3,recurring:3}},
   "early-invoice": {cost:1,effect:{cash:12,energy:1}},
   "reinvest-returns": {cost:3,effect:{cashCost:12,reach:2,quality:2}},
