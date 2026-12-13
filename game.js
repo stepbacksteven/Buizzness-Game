@@ -149,7 +149,7 @@ function renderClassSelect() {
   const reels=Array.from({length:3},(_,i)=>{
     const id=results[i];
     const noise=(state.wheelNoise[i]||c.starterPool.slice(i,i+7)).map(cardId=>{const card=getCard(cardId);return '<div class="slot-symbol"><span>'+categorySymbols[card.category]+'</span><small>'+escapeHtml(card.name)+'</small></div>';}).join("");
-    if(id&&!spinning){const card=getCard(id);return '<div class="slot-window '+(state.wheelRevealing?'slot-reveal':'')+'"><div class="slot-result"><span class="slot-result-icon">'+categorySymbols[card.category]+'</span><strong>'+escapeHtml(card.name)+'</strong><small>'+card.category+'</small></div></div>';}
+    if(id&&!spinning){const card=getCard(id);return '<div class="slot-window '+(state.wheelRevealing?'slot-reveal':'')+'"><div class="slot-result"><span class="slot-result-icon">'+categorySymbols[card.category]+'</span><strong>'+escapeHtml(card.name)+'</strong><small>'+card.category+'</small><em class="slot-result-impact">'+escapeHtml(cardImpactText(card))+'</em></div></div>';}
     return '<div class="slot-window"><div class="slot-reel '+(spinning?'spinning':'')+'"><div class="slot-roll">'+(noise+noise+noise)+'</div></div></div>';
   }).join("");
   const ready=results.length===3&&!spinning;
