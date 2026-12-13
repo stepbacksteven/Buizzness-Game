@@ -355,6 +355,7 @@ function spendResource(key,amount){
 }
 function applyCardEffect(effect,card,slot){
  if(!effect)return;
+ const cashBeforeEffect=state.cash,salesBeforeEffect=state.nextRevenue;
  const category=card&&card.category,cash=effect.cash||0,sales=effect.nextRevenue||0;
  if(cash){state.cash+=cash;state.dayCardCash+=cash;}
  if(effect.reputation)addStat("reputation",Math.round(effect.reputation*(1-getPressure().reputationGainCut)));
@@ -403,7 +404,6 @@ function applyCardEffect(effect,card,slot){
  if(state.passives.includes("finance-rebate")&&category==="Finance"&&!state.flags.financePassiveUsed){state.cash+=8;state.dayCardCash+=8;state.flags.financePassiveUsed=true;}
  if(state.passives.includes("operations-rhythm")&&category==="Operations"&&!state.flags.operationsPassiveUsed){state.discount+=2;state.flags.operationsPassiveUsed=true;}
  if(state.passives.includes("market-momentum")&&category==="Marketing")state.nextRevenue+=5;
- if(state.flags.aftercareUses>0&&(cash||sales)){state.recurring+=5;state.flags.aftercareUses--;}
  if(state.flags.profitShare&&(cash||sales)){
   state.flags.profitShareBase+=cash+sales;
   if(category&&!state.flags.profitShareCategories.includes(category))state.flags.profitShareCategories.push(category);
@@ -438,9 +438,14 @@ function applyCardEffect(effect,card,slot){
   case "neighbourhoodMarket":state.flags.neighbourhoodMarket=true;state.flags.neighbourhoodCategories=[];break;
   case "referralNetwork":state.flags.referralNetwork=true;state.flags.referralLoyalty=0;break;
  }
+ if(state.flags.aftercareUses>0&&(state.cash>cashBeforeEffect||state.nextRevenue>salesBeforeEffect)){
+  state.recurring+=5;
+  state.flags.aftercareUses--;
+ }
 }
 function resolveCard(id,slot){
  const card=getCard(id);if(!card)return;
+ const profitShareWasActive=state.flags.profitShare;
  const cost=currentCardCost(card);
  let cashCost=card.effect.cashCost||0;
  if(cashCost>0&&state.flags.supplierCredit){cashCost=0;state.flags.supplierCredit=false;state.flags.supplierCreditUnused=false;}
@@ -448,6 +453,7 @@ function resolveCard(id,slot){
  state.energy-=cost;if(getPressure().energyTax>0)state.energyTaxUsed=true;
  if(state.flags.workOrderDiscount>0)state.flags.workOrderDiscount--;
  state.cash-=cashCost;
+ const cashBeforeCardEffects=state.cash,salesBeforeCardEffects=state.nextRevenue;
  if(card.category==="Product"&&state.resources.workOrders>0)spendResource("workOrders",1);
  applyCardEffect(card.effect,card,slot);
  const previous=state.lastPlayedCardCategory;
@@ -477,6 +483,12 @@ function resolveCard(id,slot){
  }
  if(state.flags.neighbourhoodMarket&&card.id!=="neighbourhood-market"&&!state.flags.neighbourhoodCategories.includes(card.category)){
   state.flags.neighbourhoodCategories.push(card.category);addResource("loyalty",1);
+ }
+ if(profitShareWasActive&&card.id!=="profit-share"){
+  const generatedCash=Math.max(0,state.cash-cashBeforeCardEffects);
+  const generatedSales=Math.max(0,state.nextRevenue-salesBeforeCardEffects);
+  state.flags.profitShareBase+=generatedCash+generatedSales;
+  if(!state.flags.profitShareCategories.includes(card.category))state.flags.profitShareCategories.push(card.category);
  }
  state.lastPlayedCardCategory=card.category;
  state.dayPlayedCards.push(id);
