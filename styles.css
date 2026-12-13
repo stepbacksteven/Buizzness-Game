@@ -625,3 +625,7 @@ body:has(.tutorial-shield){overflow:hidden}
 .passive-mini{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 8px;padding:8px 0;border-bottom:1px solid #eeeade;}
 .passive-mini strong{font-size:13px;}
 .passive-mini-description{grid-column:1/-1;margin:0;color:#748276;font-size:12px;line-height:1.4;}
+
+.hand-card .card-description,.daily-offer-card .card-description{font-size:13px;line-height:1.42;color:#536a59;margin:5px 0;}
+.hand-card .card-flavor,.daily-offer-card .card-flavor{font-size:12px;line-height:1.4;}
+.resource-copy p{font-size:12px;line-height:1.4;}
