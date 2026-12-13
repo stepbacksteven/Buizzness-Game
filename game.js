@@ -303,6 +303,20 @@ function orderedFieldCards() {
 function availableDrawCount() {
   return state.drawPile.length + state.discardPile.length;
 }
+function energyAvailableForDraw(ids) {
+  let energy=state.energy;
+  let taxUsed=state.energyTaxUsed;
+  const tax=Math.ceil(getPressure().energyTax);
+  for(const id of ids){
+    const card=getCard(id);
+    if(!card)continue;
+    const cost=card.cost+(!taxUsed&&tax>0?tax:0);
+    if(energy<cost)return 0;
+    energy-=cost;
+    if(tax>0)taxUsed=true;
+  }
+  return Math.max(0,energy);
+}
 function queueCard(id,index) {
   const card=getCard(id);
   if(!card||!state.hand.includes(id)||state.phase!=="game"||state.processing)return false;
@@ -352,7 +366,7 @@ function reorderFieldCard(from,to) {
 function drawExtraCard() {
   if(state.phase!=="game"||state.processing||availableDrawCount()<1)return;
   const cost=state.extraDrawCount+1;
-  const remaining=projectedEnergyRemaining(orderedFieldCards());
+  const remaining=energyAvailableForDraw(orderedFieldCards());
   if(remaining<cost)return;
   state.energy-=cost;
   state.extraDrawCount+=1;
@@ -623,7 +637,7 @@ function renderTutorial() {
     {kicker:"FIRST DAY · 4 / 4",title:"Close the day",body:"Your cards resolve, then your rival makes its own move. This repeats for seven days. The higher company value wins the week."}
   ];
   const step=steps[state.tutorialStep]||steps[3];
-  const canDrawNow=availableDrawCount()>0&&projectedEnergyRemaining(orderedFieldCards())>=state.extraDrawCount+1;
+  const canDrawNow=availableDrawCount()>0&&energyAvailableForDraw(orderedFieldCards())>=state.extraDrawCount+1;
   let button="";
   if(state.tutorialStep===0)button='<span class="tutorial-wait">Place a card to continue</span>';
   else if(state.tutorialStep===2&&canDrawNow)button='<span class="tutorial-wait">Use Draw card to continue</span>';
@@ -640,7 +654,7 @@ function renderGame() {
   const hand=state.hand.length?state.hand.map(renderHandCard).join(""):'<div class="small muted" style="padding:25px">No cards left in your hand.</div>';
   const drawCost=state.extraDrawCount+1;
   const drawAvailable=availableDrawCount();
-  const canDraw=state.phase==="game"&&!state.processing&&drawAvailable>0&&projectedEnergyRemaining(plannedCards)>=drawCost;
+  const canDraw=state.phase==="game"&&!state.processing&&drawAvailable>0&&energyAvailableForDraw(plannedCards)>=drawCost;
   const drawButton='<button class="draw-button" data-action="draw-card" '+(!canDraw?'disabled':'')+'><span>Draw card</span><strong>'+drawCost+' energy</strong><small>'+drawAvailable+' in pile</small></button>';
   screen.innerHTML=renderTopline()+renderTutorial()+'<div class="game-layout"><section class="game-main">'+
     '<div class="panel day-panel"><div class="day-heading"><div><span class="eyebrow">'+escapeHtml(state.classDef.name)+' · DAY '+state.day+'</span></div><div class="energy-wrap"><div class="energy-number">'+energyLabel+(firstTax?' · FIRST CARD TAX +'+firstTax:'')+'</div><div class="energy-pips">'+pips+'</div></div></div>'+renderStats()+'</div>'+
