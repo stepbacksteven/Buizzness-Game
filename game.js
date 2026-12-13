@@ -635,100 +635,109 @@ function renderStats() {
     '<div class="stat-chip"><span>Quality</span><strong>'+displayStat(state.stats.quality)+'</strong><small>standard</small></div>'+
     '<div class="stat-chip"><span>Reach</span><strong>'+displayStat(state.stats.reach)+'</strong><small>audience</small></div>'+
     '<div class="stat-chip"><span>Efficiency</span><strong>'+displayStat(state.stats.efficiency)+'</strong><small>capacity '+displayStat(state.stats.capacity)+'</small></div></div>';
-}function renderHandCard(id) {
-  const card=getCard(id),category=CATEGORIES[card.category],level=state.mastery[id]||1,selected=state.selectedCardId===id;
-  const combos=cardComboHints(card.category);
-  return '<button class="business-card hand-card '+(selected?'selected':'')+'" draggable="true" data-action="select-card" data-card="'+id+'" data-drag-kind="hand">'+
-    '<div class="card-top"><span class="category-tag '+category.tone+'">'+card.category+'</span><span class="card-cost">'+card.cost+'</span></div>'+
-    '<div class="card-symbol">'+categorySymbols[card.category]+'</div><h4>'+escapeHtml(card.name)+'</h4>'+
-    '<p class="card-impact">'+escapeHtml(cardImpactText(card))+'</p><p class="card-flavor">'+escapeHtml(cardFlavor(card))+'</p>'+
-    (combos.length?'<span class="chain-note">'+escapeHtml(combos[0])+'</span>':'')+
-    '<div class="card-bottom"><span class="card-level">LEVEL '+level+'</span><span class="card-play-hint">'+(selected?'SELECTED':'READY')+'</span></div></button>';
-}function renderSidebar() {
-  const pressure = getPressure();
-  const value = companyValue(state.stats,state.cash,state.recurring);
+}function renderHandCard(id){
+  const card=getCard(id),category=CATEGORIES[card.category],selected=state.selectedCardId===id,replacing=state.drawSwapPending;
+  return '<button class="business-card hand-card '+(selected?'selected':'')+(replacing?' replace-choice':'')+'" draggable="'+(!replacing)+'" data-action="select-card" data-card="'+id+'" data-drag-kind="hand">'+
+  '<div class="card-top"><span class="category-tag '+category.tone+'">'+card.category+'</span>'+rarityMarkup(card)+'<span class="card-cost">'+card.cost+'</span></div>'+
+  '<div class="card-symbol">'+categorySymbols[card.category]+'</div><h4>'+escapeHtml(card.name)+'</h4><p class="card-impact">'+escapeHtml(cardImpactText(card))+'</p><p class="card-flavor">'+escapeHtml(cardFlavor(card))+'</p>'+
+  '<div class="card-bottom"><span class="card-level">'+(replacing?"REPLACE THIS CARD":rarityLabel(card.rarity))+'</span><span class="card-play-hint">'+(replacing?"SWAP":"READY")+'</span></div></button>';
+}
+function renderDeckCard(id){
+  const card=getCard(id);if(!card)return "";const category=CATEGORIES[card.category];
+  return '<div class="deck-list-card"><span class="category-tag '+category.tone+'">'+categorySymbols[card.category]+' '+card.category+'</span>'+rarityMarkup(card)+'<strong>'+escapeHtml(card.name)+'</strong><small>'+card.cost+' energy</small></div>';
+}
+function renderDeckViewer(){
+  if(!state.deckViewerOpen)return "";
+  const stock=state.drawPile.map(renderDeckCard).join("")||'<p class="empty-zone">No cards waiting in the stockpile.</p>';
+  const discarded=state.discardPile.map(renderDeckCard).join("")||'<p class="empty-zone">No discarded cards yet.</p>';
+  const hand=state.hand.map(renderDeckCard).join("")||'<p class="empty-zone">No cards in hand.</p>';
+  const planned=orderedFieldCards().map(renderDeckCard).join("")||'<p class="empty-zone">No cards on the board.</p>';
+  return '<div class="deck-viewer-backdrop" data-action="close-deck"><section class="deck-viewer" role="dialog" aria-modal="true" aria-label="View deck">'+
+  '<div class="deck-viewer-head"><div><span class="eyebrow">YOUR CARD COLLECTION</span><h2>View Deck</h2></div><button class="modal-close" data-action="close-deck">×</button></div>'+
+  '<div class="deck-viewer-summary">'+state.deck.length+' total cards · '+activeCardCount()+'/5 active</div>'+
+  '<div class="deck-zone"><h3>Stockpile <span>'+state.drawPile.length+'</span></h3><div class="deck-list">'+stock+'</div></div>'+
+  '<div class="deck-zone"><h3>Discarded <span>'+state.discardPile.length+'</span></h3><div class="deck-list">'+discarded+'</div></div>'+
+  '<div class="deck-zone"><h3>In hand <span>'+state.hand.length+'</span></h3><div class="deck-list">'+hand+'</div></div>'+
+  '<div class="deck-zone"><h3>On board <span>'+orderedFieldCards().length+'</span></h3><div class="deck-list">'+planned+'</div></div></section></div>';
+}
+function renderSidebar(){
+  const value=companyValue(state.stats,state.cash,state.recurring);
+  const passives=state.passives.map(id=>PASSIVES.find(p=>p.id===id)).filter(Boolean);
+  const passiveList=passives.length?passives.map(p=>'<div class="passive-mini">'+passiveMarkup(p)+'<strong>'+escapeHtml(p.name)+'</strong></div>').join(""):'<div class="small muted">No passive upgrades yet.</div>';
   return '<aside class="sidebar">'+
-    '<div class="panel side-panel"><div class="side-title"><h3>Your company</h3><span>LIVE VALUE</span></div><div class="company-value">'+money(value)+'</div><div class="value-caption">Cash plus the value of your business</div>'+
-      '<div class="mini-stats">'+
-        '<div class="mini-stat"><span>Daily recurring sales</span><strong>'+money(state.recurring)+'</strong></div>'+
-        '<div class="mini-stat"><span>Daily cost savings</span><strong>'+money(state.discount)+'</strong></div>'+
-        '<div class="mini-stat"><span>Shield</span><strong>'+state.shield+'</strong></div>'+
-        '<div class="mini-stat"><span>Cards in deck</span><strong>'+state.deck.length+'</strong></div>'+
-      '</div></div>'+
-    '<div class="rival-card"><span class="eyebrow">'+(state.isFinalBoss?"FINAL BOSS":"THIS WEEK\'S RIVAL")+'</span><h3>'+escapeHtml(state.rival.name)+'</h3><p>'+(state.isFinalBoss?"Every rival ability is working together.":escapeHtml(state.boss.title))+'</p><div class="rival-money"><div><span>Rival cash</span><strong>'+money(state.rival.cash)+'</strong></div><div style="text-align:right"><span>Company value</span><strong>'+money(companyValue(state.rival.stats,state.rival.cash,state.rival.recurring))+'</strong></div></div><div class="rival-action">'+escapeHtml(state.lastRivalMove)+'</div></div>'+
-    '<div class="panel side-panel"><div class="side-title"><h3>Rival pressure</h3><span>ACTIVE</span></div><div class="small muted">'+escapeHtml(currentBossModifierText())+'</div></div>'+
-  '</aside>';
+  '<div class="panel side-panel"><div class="side-title"><h3>Your company</h3><span>LIVE VALUE</span></div><div class="company-value">'+money(value)+'</div><div class="value-caption">Cash plus the value of your business</div><div class="mini-stats">'+
+  '<div class="mini-stat"><span>Daily recurring sales</span><strong>'+money(state.recurring)+'</strong></div><div class="mini-stat"><span>Daily cost savings</span><strong>'+money(state.discount)+'</strong></div><div class="mini-stat"><span>Shield</span><strong>'+state.shield+'</strong></div><div class="mini-stat"><span>Active cards</span><strong>'+activeCardCount()+'/5</strong></div></div></div>'+
+  '<div class="rival-card"><span class="eyebrow">'+(state.isFinalBoss?"FINAL BOSS":"THIS WEEK'S RIVAL")+'</span><h3>'+escapeHtml(state.rival.name)+'</h3><p>'+(state.isFinalBoss?"Every rival ability is working together.":escapeHtml(state.boss.title))+'</p><div class="rival-money"><div><span>Rival cash</span><strong>'+money(state.rival.cash)+'</strong></div><div style="text-align:right"><span>Company value</span><strong>'+money(companyValue(state.rival.stats,state.rival.cash,state.rival.recurring))+'</strong></div></div><div class="rival-action">'+escapeHtml(state.lastRivalMove)+'</div></div>'+
+  '<div class="panel side-panel"><div class="side-title"><h3>Rival pressure</h3><span>ACTIVE</span></div><div class="small muted">'+escapeHtml(currentBossModifierText())+'</div><button class="soft-button deck-open-button" data-action="view-deck">View deck</button></div>'+
+  '<div class="panel side-panel"><div class="side-title"><h3>Passive upgrades</h3><span>'+passives.length+'</span></div><div class="passive-list">'+passiveList+'</div></div></aside>';
 }
-function renderPlayfield() {
-  const slots=Array.from({length:4},(_,i)=>{
-    const id=state.playfield[i];
-    if(!id){
-      return '<div class="field-slot '+(state.selectedCardId?'slot-ready':'')+'" data-action="field-slot" data-slot="'+i+'"><span class="slot-number">0'+(i+1)+'</span><div class="slot-plus">+</div></div>';
-    }
-    const card=getCard(id),category=CATEGORIES[card.category];
-    let status="";
-    if(state.phase==="resolving"){
-      if(i===state.resolveIndex)status="resolving";
-      else if(i<state.resolvedCount)status="resolved";
-      else status="waiting";
-    }
-    return '<div class="field-slot occupied '+status+'" data-action="field-slot" data-slot="'+i+'" data-drag-kind="field" data-field-index="'+i+'" draggable="'+(!state.processing)+'">'+
-      '<span class="slot-number">0'+(i+1)+'</span><button class="slot-remove" data-action="remove-field-card" data-index="'+i+'" '+(state.processing?'disabled':'')+'>×</button>'+
-      '<span class="category-tag '+category.tone+'">'+card.category+'</span><div class="field-card-symbol">'+categorySymbols[card.category]+'</div>'+
-      '<strong>'+escapeHtml(card.name)+'</strong><small>'+escapeHtml(cardImpactText(card))+'</small>'+
-      '<span class="field-status">'+(status==="resolving"?"RESOLVING":status==="resolved"?"DONE":state.phase==="resolving"?"UP NEXT":"QUEUED")+'</span></div>';
-  }).join("");
-  const plannedCards=orderedFieldCards();
-  const planned=plannedCards.reduce((sum,id)=>sum+getCard(id).cost,0);
-  const canClose=state.phase==="game"&&!state.processing&&!state.tutorialActive;
-  return '<div class="panel playfield-panel"><div class="playfield-heading"><div><span class="eyebrow">YOUR DAILY PLAN</span><h3>Daily moves</h3></div><div class="planned-energy"><strong>'+planned+'</strong><span>energy committed</span></div></div>'+
-    '<div class="playfield-slots">'+slots+'</div><div class="playfield-footer"><span>'+(state.phase==="resolving"?"Resolving moves":plannedCards.length+"/4 queued")+'</span>'+
-    '<button class="primary-button close-day-button" data-action="end-day" '+(!canClose?'disabled':'')+'>'+(state.phase==="resolving"?"Resolving...":"Close the day")+'</button></div></div>';
+function renderPlayfield(){
+ const slots=Array.from({length:4},(_,i)=>{
+  const id=state.playfield[i];
+  if(!id)return '<div class="field-slot '+(state.selectedCardId?'slot-ready':'')+'" data-action="field-slot" data-slot="'+i+'"><span class="slot-number">0'+(i+1)+'</span><div class="slot-plus">+</div></div>';
+  const card=getCard(id),category=CATEGORIES[card.category];let status="";
+  if(state.phase==="resolving"){if(i===state.resolveIndex)status="resolving";else if(i<state.resolvedCount)status="resolved";else status="waiting";}
+  return '<div class="field-slot occupied '+status+'" data-action="field-slot" data-slot="'+i+'" data-drag-kind="field" data-field-index="'+i+'" draggable="'+(!state.processing)+'">'+
+  '<span class="slot-number">0'+(i+1)+'</span><button class="slot-remove" data-action="remove-field-card" data-index="'+i+'" '+(state.processing?'disabled':'')+'>×</button>'+
+  '<span class="category-tag '+category.tone+'">'+card.category+'</span>'+rarityMarkup(card)+'<div class="field-card-symbol">'+categorySymbols[card.category]+'</div><strong>'+escapeHtml(card.name)+'</strong><small>'+escapeHtml(cardImpactText(card))+'</small>'+
+  '<span class="field-status">'+(status==="resolving"?"RESOLVING":status==="resolved"?"DONE":state.phase==="resolving"?"UP NEXT":"QUEUED")+'</span></div>';
+ }).join("");
+ const plannedCards=orderedFieldCards(),planned=plannedCards.reduce((sum,id)=>sum+getCard(id).cost,0);
+ const canClose=state.phase==="game"&&!state.processing&&(!state.tutorialActive||state.tutorialStep===4);
+ return '<div class="panel playfield-panel"><div class="playfield-heading"><div><span class="eyebrow">YOUR DAILY PLAN</span><h3>Daily moves</h3></div><div class="planned-energy"><strong>'+planned+'</strong><span>energy committed</span></div></div>'+
+ '<div class="playfield-slots">'+slots+'</div><div class="playfield-footer"><span>'+(state.phase==="resolving"?"Resolving moves":plannedCards.length+"/4 queued")+'</span>'+
+ '<button class="primary-button close-day-button" data-action="end-day" '+(!canClose?'disabled':'')+'>'+(state.phase==="resolving"?"Resolving...":"Close the day")+'</button></div></div>';
 }
-function renderDailyDraft() {
-  const offers=state.dailyOffer.map(id=>{
-    const card=getCard(id),cat=CATEGORIES[card.category],owned=state.deck.includes(id);
-    return '<button class="business-card daily-offer-card" data-action="choose-daily-card" data-card="'+id+'"><div class="card-top"><span class="category-tag '+cat.tone+'">'+card.category+'</span><span class="card-cost">'+card.cost+'</span></div>'+
-      '<div class="card-symbol">'+categorySymbols[card.category]+'</div><h4>'+escapeHtml(card.name)+'</h4><p class="card-impact">'+escapeHtml(cardImpactText(card))+'</p>'+
-      '<p class="card-flavor">'+escapeHtml(cardFlavor(card))+'</p><div class="card-bottom"><span class="card-level">'+(owned?"OWNED · UPGRADE":"NEW CARD")+'</span><span class="card-play-hint">ADD TO DECK</span></div></button>';
-  }).join("");
-  return renderTopline()+'<div class="daily-draft-wrap"><div class="section-head"><span class="eyebrow">DAILY CARD PICK · DAY '+state.day+'</span><h2>Choose one card.</h2></div>'+
-    '<div class="daily-offer-grid">'+offers+'</div><div class="daily-skip"><button class="soft-button" data-action="skip-daily-card">Skip</button></div></div>';
+function renderDailyDraft(){
+ const offers=state.dailyOffer.map(id=>{const card=getCard(id),cat=CATEGORIES[card.category];
+  return '<button class="business-card daily-offer-card" data-action="choose-daily-card" data-card="'+id+'"><div class="card-top"><span class="category-tag '+cat.tone+'">'+card.category+'</span>'+rarityMarkup(card)+'<span class="card-cost">'+card.cost+'</span></div>'+
+  '<div class="card-symbol">'+categorySymbols[card.category]+'</div><h4>'+escapeHtml(card.name)+'</h4><p class="card-impact">'+escapeHtml(cardImpactText(card))+'</p><p class="card-flavor">'+escapeHtml(cardFlavor(card))+'</p>'+
+  '<div class="card-bottom"><span class="card-level">'+rarityLabel(card.rarity)+'</span><span class="card-play-hint">ADD TO DECK</span></div></button>';
+ }).join("");
+ return renderTopline()+'<div class="daily-draft-wrap"><div class="section-head"><span class="eyebrow">DAILY CARD PICK · DAY '+state.day+'</span><h2>Choose one card.</h2></div><div class="daily-offer-grid">'+offers+'</div><div class="daily-skip"><button class="soft-button" data-action="skip-daily-card">Skip</button></div></div>';
 }
-function renderTutorial() {
-  if(!state.tutorialActive)return "";
-  const steps=[
-    {kicker:"FIRST DAY · 1 / 5",title:"Place a card",body:"You begin with the three cards from the wheel. Place one in any numbered slot. Each card uses the energy shown on its top corner."},
-    {kicker:"FIRST DAY · 2 / 5",title:"Plan the order",body:"Cards resolve from slot 1 to slot 4. Empty slots are skipped. Category pairs can trigger extra effects, so the order of your moves matters."},
-    {kicker:"FIRST DAY · 3 / 5",title:"Draw for another option",body:"Draw from your deck when you need another card. The first extra draw costs 1 energy, the second costs 2, the third costs 3, and so on."},
-    {kicker:"FIRST DAY · 4 / 5",title:"Each day changes the race",body:"Close the day to settle sales and expenses. Your rival takes its own turn too. From Day 2, choose one of two cards or skip. A random event affects both businesses from Day 4 onward."},
-    {kicker:"FIRST DAY · 5 / 5",title:"Win the week",body:"After Day 7, compare company value and business stats. Win to earn a card reward and face another rival. Lose and your run ends. After ten rivals comes the final boss."}
-  ];
-  const step=steps[state.tutorialStep]||steps[4];
-  const canDrawNow=availableDrawCount()>0&&energyAvailableForDraw(orderedFieldCards())>=state.extraDrawCount+1;
-  let button="";
-  if(state.tutorialStep===0)button='<span class="tutorial-wait">Place a card to continue</span>';
-  else if(state.tutorialStep===2&&canDrawNow)button='<span class="tutorial-wait">Use Draw card to continue</span>';
-  else button='<button class="secondary-button" data-action="tutorial-next">'+(state.tutorialStep===4?"Finish":state.tutorialStep===2?"Continue":"Next")+'</button>';
-  return '<div class="tutorial-panel"><div class="tutorial-copy"><span class="tutorial-kicker">'+step.kicker+'</span><h3>'+step.title+'</h3><p>'+step.body+'</p></div><div class="tutorial-actions">'+button+'<button class="soft-button" data-action="skip-tutorial">Skip</button></div></div>';
+function renderTutorial(){
+ if(!state.tutorialActive)return "";
+ const steps=[
+  {kicker:"FIRST DAY · 1 / 5",title:"Place your first card",body:"Choose one card from your hand and place it in any of the four numbered slots."},
+  {kicker:"FIRST DAY · 2 / 5",title:"Build a sequence",body:"Place a second card in another slot. Moves resolve from left to right, and cards can trigger category and card-specific combinations."},
+  {kicker:"FIRST DAY · 3 / 5",title:"The stockpile",body:"Your active area can hold five cards across your hand and board. Once full, draw by selecting a card in your hand to discard and replace it with a stockpile card. The first swap costs 1 energy, the next costs 2, then 3."},
+  {kicker:"FIRST DAY · 4 / 5",title:"The weekly rival",body:"Your rival makes its own moves daily. From Day 2, add one of two cards or skip. A random event affects both businesses from Day 4 through the end of the week."},
+  {kicker:"FIRST DAY · 5 / 5",title:"Close the day",body:"Cards resolve from left to right. The economy settles and your rival takes its turn. After Day 7, compare company value. Winning gives a random permanent passive upgrade."}
+ ];
+ const step=steps[state.tutorialStep]||steps[4];
+ const next=state.tutorialStep===2||state.tutorialStep===3?'<button class="secondary-button" data-action="tutorial-next">Continue</button>':'';
+ return '<div class="tutorial-shield"></div><div class="tutorial-panel"><div class="tutorial-copy"><span class="tutorial-kicker">'+step.kicker+'</span><h3>'+step.title+'</h3><p>'+step.body+'</p></div><div class="tutorial-actions">'+next+'</div></div>';
 }
-function renderGame() {
-  const plannedCards=orderedFieldCards();
-  const shownEnergy=state.phase==="game"&&plannedCards.length?projectedEnergyRemaining(plannedCards):state.energy;
-  const pipCount=Math.max(5,Math.min(8,shownEnergy));
-  const pips=Array.from({length:pipCount},(_,i)=>'<span class="energy-pip '+(i<shownEnergy?'full':'')+'"></span>').join("");
-  const firstTax=!state.energyTaxUsed?Math.ceil(getPressure().energyTax):0;
-  const energyLabel=plannedCards.length?shownEnergy+" ENERGY LEFT":state.energy+" / 5 ENERGY";
-  const hand=state.hand.length?state.hand.map(renderHandCard).join(""):'<div class="small muted" style="padding:25px">No cards left in your hand.</div>';
-  const drawCost=state.extraDrawCount+1;
-  const drawAvailable=availableDrawCount();
-  const canDraw=state.phase==="game"&&!state.processing&&drawAvailable>0&&energyAvailableForDraw(plannedCards)>=drawCost;
-  const drawButton='<button class="draw-button" data-action="draw-card" '+(!canDraw?'disabled':'')+'><span>Draw card</span><strong>'+drawCost+' energy</strong><small>'+drawAvailable+' in pile</small></button>';
-  screen.innerHTML=renderTopline()+renderTutorial()+'<div class="game-layout"><section class="game-main">'+
-    '<div class="panel day-panel"><div class="day-heading"><div><span class="eyebrow">'+escapeHtml(state.classDef.name)+' · DAY '+state.day+'</span></div><div class="energy-wrap"><div class="energy-number">'+energyLabel+(firstTax?' · FIRST CARD TAX +'+firstTax:'')+'</div><div class="energy-pips">'+pips+'</div></div></div>'+renderStats()+'</div>'+
-    renderPlayfield()+eventBanner()+
-    '<div class="panel hand-panel"><div class="hand-title"><h3>Your hand</h3><span>'+state.hand.length+' cards · '+state.deck.length+' in deck</span>'+drawButton+'</div><div class="hand-grid">'+hand+'</div></div>'+
-    '</section>'+renderSidebar()+'</div>';
+function applyTutorialSpotlight(){
+ if(!state.tutorialActive)return;
+ let selectors=[];
+ if(state.tutorialStep===0||state.tutorialStep===1)selectors=[".hand-panel",".playfield-panel"];
+ else if(state.tutorialStep===2)selectors=[".hand-panel"];
+ else if(state.tutorialStep===3)selectors=[".day-panel",".rival-card"];
+ else selectors=[".close-day-button"];
+ selectors.forEach(selector=>screen.querySelectorAll(selector).forEach(element=>element.classList.add("tutorial-focus")));
+}
+function renderResourceBar(){
+ const r=state.resources,items=[["Leads",r.leads],["Loyalty",r.loyalty],["Work Orders",r.workOrders],["Stock",r.stock],["Reserve",money(r.reserve)]];
+ return '<div class="resource-bar">'+items.filter(([,v])=>Number(v)>0).map(([name,value])=>'<span class="resource-chip"><small>'+name+'</small><strong>'+value+'</strong></span>').join("")+'</div>';
+}
+function renderGame(){
+ const plannedCards=orderedFieldCards(),shownEnergy=projectedEnergyRemaining(plannedCards);
+ const pips=Array.from({length:Math.max(5,Math.min(8,shownEnergy))},(_,i)=>'<span class="energy-pip '+(i<shownEnergy?'full':'')+'"></span>').join("");
+ const firstTax=!state.energyTaxUsed?Math.ceil(getPressure().energyTax):0;
+ const hand=state.hand.length?state.hand.map(renderHandCard).join(""):'<div class="small muted" style="padding:25px">No cards in hand.</div>';
+ const drawCost=state.extraDrawCount+1;
+ const canDraw=state.phase==="game"&&!state.processing&&!state.tutorialActive&&activeCardCount()===5&&state.drawPile.length>0&&energyAvailableForDraw(plannedCards)>=drawCost;
+ let drawButton="";
+ if(state.drawSwapPending)drawButton='<span class="draw-instruction">Choose a hand card to replace</span><button class="soft-button" data-action="cancel-draw">Cancel</button>';
+ else if(activeCardCount()===5&&state.drawPile.length>0)drawButton='<button class="draw-button" data-action="draw-card" '+(!canDraw?'disabled':'')+'><span>Draw</span><strong>'+drawCost+' energy</strong><small>'+state.drawPile.length+' in stockpile</small></button>';
+ screen.innerHTML=renderTopline()+renderTutorial()+'<div class="game-layout"><section class="game-main">'+
+ '<div class="panel day-panel"><div class="day-heading"><div><span class="eyebrow">'+escapeHtml(state.classDef.name)+' · DAY '+state.day+'</span></div><div class="energy-wrap"><div class="energy-number">'+shownEnergy+' ENERGY LEFT'+(firstTax?' · FIRST CARD TAX +'+firstTax:'')+'</div><div class="energy-pips">'+pips+'</div></div></div>'+renderStats()+'</div>'+
+ renderPlayfield()+eventBanner()+renderResourceBar()+
+ '<div class="panel hand-panel"><div class="hand-title"><h3>Your hand</h3><span>'+activeCardCount()+'/5 active · '+state.deck.length+' in deck</span>'+drawButton+'</div><div class="hand-grid">'+hand+'</div></div>'+
+ '</section>'+renderSidebar()+'</div>'+renderDeckViewer();
+ applyTutorialSpotlight();
 }
 function renderDayResult() {
   const d = state.lastDay;
