@@ -496,7 +496,7 @@ function renderDailyDraft() {
       '<p class="card-flavor">'+escapeHtml(cardFlavor(card))+'</p><div class="card-bottom"><span class="card-level">'+(owned?"OWNED · UPGRADE":"NEW CARD")+'</span><span class="card-play-hint">ADD TO DECK</span></div></button>';
   }).join("");
   return renderTopline()+'<div class="daily-draft-wrap"><div class="section-head"><span class="eyebrow">DAILY BUSINESS OPPORTUNITY · DAY '+state.day+'</span><h2>A new move for today?</h2><p>Choose one card to add to your deck for this run, or skip the offer and keep your deck focused. Owned cards gain a level.</p></div>'+
-    '<div class="daily-offer-grid">'+offers+'</div><div class="daily-skip"><button class="soft-button" data-action="skip-daily-card">Skip today\\'s offer</button><span>One choice each day. No pressure to take a card.</span></div></div>';
+    '<div class="daily-offer-grid">'+offers+'</div><div class="daily-skip"><button class="soft-button" data-action="skip-daily-card">Skip today\'s offer</button><span>One choice each day. No pressure to take a card.</span></div></div>';
 }
 function renderGame() {
   const pips=Array.from({length:5},(_,i)=>'<span class="energy-pip '+(i<state.energy?'full':'')+'"></span>').join("");
