@@ -296,7 +296,8 @@ function resolveCard(id) {
   const level=state.mastery[id]||1,scale=1+(level-1)*0.28;
   applyCardEffect(card.effect,scale);
   const previous=state.lastPlayedCardCategory;
-  if(previous){const chain=categorySequence(previous,card.category);if(chain){applyCardEffect(chain.effect,scale);state.lastRivalMove=chain.label+" chain! "+chain.detail;}}
+  let chainedThisCard=false;
+  if(previous){const chain=categorySequence(previous,card.category);if(chain){applyCardEffect(chain.effect,scale);state.lastRivalMove=chain.label+" chain! "+chain.detail;chainedThisCard=true;}}
   state.lastPlayedCardCategory=card.category;state.discardPile.push(id);
   const count=(state.categoryPlays[card.category]||0)+1;state.categoryPlays[card.category]=count;
   if(count%3===0)triggerCategoryBonus(card.category);
