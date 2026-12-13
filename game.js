@@ -65,6 +65,17 @@ function plannedEnergyCost(ids) {
   }
   return true;
 }
+function projectedEnergyRemaining(ids) {
+  let energy=state.energy,taxUsed=state.energyTaxUsed;
+  const tax=Math.ceil(getPressure().energyTax);
+  for(const id of ids){
+    const card=getCard(id);if(!card)continue;
+    const cost=card.cost+(!taxUsed&&tax>0?tax:0);
+    energy-=cost;if(tax>0)taxUsed=true;
+    energy=Math.min(8,energy+(card.effect.energy||0));
+  }
+  return Math.max(0,energy);
+}
 function plannedCashCost(ids) {
   let cash=state.cash;
   for(const id of ids){const card=getCard(id);if(!card)continue;cash-=card.effect.cashCost||0;if(cash<0)return false;cash+=card.effect.cash||0;}
@@ -506,11 +517,13 @@ function renderDailyDraft() {
     '<div class="daily-offer-grid">'+offers+'</div><div class="daily-skip"><button class="soft-button" data-action="skip-daily-card">Skip today\'s offer</button><span>One choice each day. No pressure to take a card.</span></div></div>';
 }
 function renderGame() {
-  const pips=Array.from({length:5},(_,i)=>'<span class="energy-pip '+(i<state.energy?'full':'')+'"></span>').join("");
+  const shownEnergy=state.phase==="game"&&state.playfield.length?projectedEnergyRemaining(state.playfield):state.energy;
+  const pips=Array.from({length:5},(_,i)=>'<span class="energy-pip '+(i<shownEnergy?'full':'')+'"></span>').join("");
   const firstTax=!state.energyTaxUsed?Math.ceil(getPressure().energyTax):0;
+  const energyLabel=state.phase==="game"&&state.playfield.length?shownEnergy+" ENERGY LEFT AFTER PLAN":state.energy+" / 5 ENERGY";
   const hand=state.hand.length?state.hand.map(renderHandCard).join(""):'<div class="small muted" style="padding:25px">No cards left in your hand. Close the day when your board is ready.</div>';
   screen.innerHTML=renderTopline()+'<div class="game-layout"><section class="game-main">'+
-    '<div class="panel day-panel"><div class="day-heading"><div><span class="eyebrow">'+escapeHtml(state.classDef.name)+' · DAY '+state.day+'</span><h2>Make today count.</h2><div class="day-subtitle">Plan your sequence, then watch each move resolve.</div></div><div class="energy-wrap"><div class="energy-number">'+state.energy+' / 5 ENERGY'+(firstTax?' · FIRST CARD +'+firstTax:'')+'</div><div class="energy-pips">'+pips+'</div></div></div>'+renderStats()+'</div>'+
+    '<div class="panel day-panel"><div class="day-heading"><div><span class="eyebrow">'+escapeHtml(state.classDef.name)+' · DAY '+state.day+'</span><h2>Make today count.</h2><div class="day-subtitle">Plan your sequence, then watch each move resolve.</div></div><div class="energy-wrap"><div class="energy-number">'+energyLabel+(firstTax&&state.playfield.length===0?' · FIRST CARD +'+firstTax:'')+'</div><div class="energy-pips">'+pips+'</div></div></div>'+renderStats()+'</div>'+
     renderPlayfield()+eventBanner()+
     '<div class="panel hand-panel"><div class="hand-title"><h3>Your hand</h3><span>'+state.hand.length+' cards drawn · '+state.deck.length+' cards in your deck</span></div><div class="hand-grid">'+hand+'</div><div class="card-footer"><p>Drag cards onto the board. On phones and tablets, tap a card, then tap an empty slot.</p><span class="deck-hint">Four board slots · Five energy</span></div></div>'+
     '</section>'+renderSidebar()+'</div>';
