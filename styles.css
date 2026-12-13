@@ -508,7 +508,7 @@ p{line-height:1.6}
 @keyframes passiveReveal{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 
 /* Guided first-day interaction */
-.tutorial-shield{position:fixed;inset:0;z-index:80;background:rgba(37,47,40,.52);backdrop-filter:blur(2px)}
+.tutorial-shield{position:fixed;inset:0;z-index:80;background:rgba(37,47,40,.52);backdrop-filter:blur(2px)}\n/* Keep the dimming layer visual only. It must not block dragging cards to the board. */\n.tutorial-shield{pointer-events:none}
 .tutorial-panel{position:fixed;z-index:102;top:16px;left:50%;transform:translateX(-50%);width:min(700px,calc(100% - 28px));margin:0;padding:16px 19px;box-shadow:0 18px 45px rgba(40,50,41,.2)}
 .tutorial-panel .tutorial-actions{min-height:30px}
 .tutorial-panel .tutorial-actions button{white-space:nowrap}
@@ -560,7 +560,7 @@ body:has(.tutorial-shield){overflow-x:hidden}
 .deck-list-card.card-rarity-epic{background:#f4effb;border-color:#d5c6e7;}
 .deck-list-card.card-rarity-legendary{background:#fbf3dc;border-color:#e6d49d;}
 .business-card h4{font-size:15px;line-height:1.25;margin-bottom:8px;}
-.hand-card{min-height:260px;padding:13px 12px;}
+ .hand-card{min-height:190px;padding:12px 11px;}
 .hand-card .card-impact{font-size:13.5px;line-height:1.42;color:#506c57;}
 .hand-card .card-flavor{font-size:12px;line-height:1.4;color:#758477;}
 .card-impact{font-size:13.5px;line-height:1.45;}
@@ -585,7 +585,7 @@ body:has(.tutorial-shield){overflow-x:hidden}
 @media(max-width:760px){
  .stats-row{grid-template-columns:repeat(3,minmax(0,1fr));}
  .resource-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
- .hand-card{min-height:250px;}
+  .hand-card{min-height:190px;}
 }
 @media(max-width:480px){
  .stats-row{grid-template-columns:repeat(3,minmax(0,1fr));}
@@ -601,7 +601,7 @@ body:has(.tutorial-shield){overflow-x:hidden}
  .resource-label{font-size:11px;}
  .resource-copy strong{font-size:14px;}
  .resource-copy p{font-size:10.5px;line-height:1.3;}
- .hand-card{min-height:245px;padding:10px 9px;}
+  .hand-card{min-height:180px;padding:10px 9px;}
  .business-card h4{font-size:14px;}
  .hand-card .card-impact{font-size:12.5px;}
  .hand-card .card-flavor{font-size:11px;}
