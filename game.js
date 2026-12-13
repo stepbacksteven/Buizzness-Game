@@ -855,7 +855,7 @@ function render() {
   if(action==="cancel-draw"){state.drawSwapPending=false;render();return;}
   if(action==="view-deck"){if(!state.tutorialActive){state.deckViewerOpen=true;render();}return;}
   if(action==="close-deck"){if(event.target===target||event.target.classList.contains("modal-close")){state.deckViewerOpen=false;render();}return;}
-  if(action==="tutorial-next"){if(state.tutorialStep>=3)return;state.tutorialStep+=1;render();return;}
+  if(action==="tutorial-next"){if(state.tutorialStep>=4)return;state.tutorialStep+=1;render();return;}
   if(action==="end-day"){closeDay();return;}
   if(action==="next-day"){advanceDay();return;}
   if(action==="week-continue"){continueWeek();return;}
