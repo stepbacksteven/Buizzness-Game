@@ -703,7 +703,7 @@ function renderHandCard(id){
 }
 function renderDeckCard(id){
  const card=getCard(id);if(!card)return "";const category=CATEGORIES[card.category];
- return '<div class="deck-list-card '+cardRarityClass(card)+'"><span class="category-tag '+category.tone+'">'+categorySymbols[card.category]+' '+category+'</span><strong>'+escapeHtml(card.name)+'</strong><small>'+card.cost+' energy</small></div>';
+ return '<div class="deck-list-card '+cardRarityClass(card)+'"><div class="deck-card-top"><span class="category-tag '+category.tone+'">'+categorySymbols[card.category]+' '+category+'</span><small>'+card.cost+' energy</small></div><strong>'+escapeHtml(card.name)+'</strong><p>'+escapeHtml(card.summary||"")+'</p><div class="deck-card-description">'+escapeHtml(card.description||"")+'</div></div>';
 }
 function renderDeckViewer(){
   if(!state.deckViewerOpen)return "";
@@ -722,7 +722,7 @@ function renderDeckViewer(){
 function renderSidebar(){
  const value=companyValue(state.stats,state.cash,state.recurring);
  const passives=state.passives.map(id=>PASSIVES.find(p=>p.id===id)).filter(Boolean);
- const passiveList=passives.length?passives.map(p=>'<div class="passive-mini">'+passiveMarkup(p)+'<strong>'+escapeHtml(p.name)+'</strong></div>').join(""):'<div class="small muted">No passive upgrades yet.</div>';
+ const passiveList=passives.length?passives.map(p=>'<div class="passive-mini">'+passiveMarkup(p)+'<strong>'+escapeHtml(p.name)+'</strong><p class="passive-mini-description">'+escapeHtml(p.description)+'</p></div>').join(""):'<div class="small muted">No passive upgrades yet.</div>';
  return '<aside class="sidebar">'+
  '<div class="panel side-panel"><div class="side-title"><h3>Your company</h3><span>LIVE VALUE</span></div><div class="company-value">'+money(value)+'</div><div class="value-caption">Cash plus the value of your business</div><div class="mini-stats">'+
  '<div class="mini-stat"><span>Daily recurring sales</span><strong>'+money(state.recurring)+'</strong></div><div class="mini-stat"><span>Daily cost savings</span><strong>'+money(state.discount)+'</strong></div><div class="mini-stat"><span>Active cards</span><strong>'+activeCardCount()+'/5</strong></div></div></div>'+
