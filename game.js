@@ -623,10 +623,11 @@ function renderTutorial() {
     {kicker:"FIRST DAY · 4 / 4",title:"Close the day",body:"Your cards resolve, then your rival makes its own move. This repeats for seven days. The higher company value wins the week."}
   ];
   const step=steps[state.tutorialStep]||steps[3];
+  const canDrawNow=availableDrawCount()>0&&projectedEnergyRemaining(orderedFieldCards())>=state.extraDrawCount+1;
   let button="";
   if(state.tutorialStep===0)button='<span class="tutorial-wait">Place a card to continue</span>';
-  else if(state.tutorialStep===2)button='<span class="tutorial-wait">Use Draw card to continue</span>';
-  else button='<button class="secondary-button" data-action="tutorial-next">'+(state.tutorialStep===3?"Finish":"Next")+'</button>';
+  else if(state.tutorialStep===2&&canDrawNow)button='<span class="tutorial-wait">Use Draw card to continue</span>';
+  else button='<button class="secondary-button" data-action="tutorial-next">'+(state.tutorialStep===3?"Finish":state.tutorialStep===2?"Continue":"Next")+'</button>';
   return '<div class="tutorial-panel"><div class="tutorial-copy"><span class="tutorial-kicker">'+step.kicker+'</span><h3>'+step.title+'</h3><p>'+step.body+'</p></div><div class="tutorial-actions">'+button+'<button class="soft-button" data-action="skip-tutorial">Skip</button></div></div>';
 }
 function renderGame() {
