@@ -78,7 +78,7 @@ function renderMenu() {
       '</div>'+
       '<div class="menu-art" aria-hidden="true">'+
         '<div class="shop-window"><div class="shop-roof"></div><div class="shop-sign">GOOD COMPANY</div><div class="shop-glass"><div class="shop-plant"></div><div class="shop-counter"></div><div class="shop-plant"></div></div></div>'+
-        '<div class="float-card float-one"><strong>+$42</strong>today\\'s sales</div>'+
+        '<div class="float-card float-one"><strong>+$42</strong>today\'s sales</div>'+
         '<div class="float-card float-two"><strong>5 / 5</strong>daily energy</div>'+
         '<div class="float-card float-three"><strong>Week 01</strong>fresh start</div>'+
       '</div>'+
@@ -458,7 +458,7 @@ function renderSidebar() {
         '<div class="mini-stat"><span>Shield</span><strong>'+state.shield+'</strong></div>'+
         '<div class="mini-stat"><span>Cards in deck</span><strong>'+state.deck.length+'</strong></div>'+
       '</div></div>'+
-    '<div class="rival-card"><span class="eyebrow">'+(state.isFinalBoss?"FINAL BOSS":"THIS WEEK\\'S RIVAL")+'</span><h3>'+escapeHtml(state.rival.name)+'</h3><p>'+(state.isFinalBoss?"Every rival ability is working together.":escapeHtml(state.boss.title))+'</p><div class="rival-money"><div><span>Rival cash</span><strong>'+money(state.rival.cash)+'</strong></div><div style="text-align:right"><span>Company value</span><strong>'+money(companyValue(state.rival.stats,state.rival.cash,state.rival.recurring))+'</strong></div></div><div class="rival-action">'+escapeHtml(state.lastRivalMove)+'</div></div>'+
+    '<div class="rival-card"><span class="eyebrow">'+(state.isFinalBoss?"FINAL BOSS":"THIS WEEK\'S RIVAL")+'</span><h3>'+escapeHtml(state.rival.name)+'</h3><p>'+(state.isFinalBoss?"Every rival ability is working together.":escapeHtml(state.boss.title))+'</p><div class="rival-money"><div><span>Rival cash</span><strong>'+money(state.rival.cash)+'</strong></div><div style="text-align:right"><span>Company value</span><strong>'+money(companyValue(state.rival.stats,state.rival.cash,state.rival.recurring))+'</strong></div></div><div class="rival-action">'+escapeHtml(state.lastRivalMove)+'</div></div>'+
     '<div class="panel side-panel"><div class="side-title"><h3>Rival pressure</h3><span>ACTIVE</span></div><div class="small muted">'+escapeHtml(currentBossModifierText())+'</div></div>'+
   '</aside>';
 }
