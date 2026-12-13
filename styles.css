@@ -607,3 +607,8 @@ body:has(.tutorial-shield){overflow:hidden}
  .hand-card .card-flavor{font-size:11px;}
  .field-slot>small{font-size:10.5px;}
 }
+
+.slot-result.card-rarity-common .slot-result-icon{background:#f1ede4;color:#809082;}
+.slot-result.card-rarity-rare .slot-result-icon{background:#dfebf7;color:#6387a9;}
+.slot-result.card-rarity-epic .slot-result-icon{background:#e8def5;color:#8768a7;}
+.slot-result.card-rarity-legendary .slot-result-icon{background:#f2e4b6;color:#9b7b37;}
