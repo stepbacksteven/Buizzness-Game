@@ -775,7 +775,21 @@ function applyTutorialSpotlight(){
  const target=screen.querySelector(selector);
  if(!target)return;
  target.classList.add("tutorial-focus");
- target.scrollIntoView({behavior:"smooth",block:"center",inline:"nearest"});
+ const rect=target.getBoundingClientRect();
+ const top=Math.max(0,window.scrollY+rect.top-(window.innerHeight-rect.height)/2);
+ window.scrollTo({top,behavior:"auto"});
+ const shield=screen.querySelector(".tutorial-shield");
+ if(shield&&!shield.dataset.scrollReady){
+  shield.dataset.scrollReady="true";
+  shield.addEventListener("wheel",event=>window.scrollBy({top:event.deltaY,behavior:"auto"}),{passive:true});
+  let touchY=0;
+  shield.addEventListener("touchstart",event=>{touchY=event.touches[0].clientY;},{passive:true});
+  shield.addEventListener("touchmove",event=>{
+   const nextY=event.touches[0].clientY;
+   window.scrollBy({top:touchY-nextY,behavior:"auto"});
+   touchY=nextY;
+  },{passive:true});
+ }
 }
 function renderResourceBar(){
  const r=state.resources;
