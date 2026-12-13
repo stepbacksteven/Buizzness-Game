@@ -71,7 +71,7 @@ function plannedEnergyCost(ids){
  for(let i=0;i<ids.length;i++){
   const card=getCard(ids[i]);if(!card)continue;let cost=card.cost;
   if(card.category==="Product"&&workOrders>0&&cost>1){cost--;workOrders--;}
-  if(queuedDiscount>0){cost--;queuedDiscount--;}
+  if(queuedDiscount>0){cost=Math.max(1,cost-1);queuedDiscount--;}
   if(card.category==="Operations"&&state.passives.includes("operations-rhythm")&&!operationsUsed)cost--;
   if(first&&state.passives.includes("first-mover"))cost--;
   if(!taxUsed&&tax>0){cost+=tax;taxUsed=true;}
@@ -90,7 +90,7 @@ function projectedEnergyRemaining(ids){
  for(let i=0;i<ids.length;i++){
   const card=getCard(ids[i]);if(!card)continue;let cost=card.cost;
   if(card.category==="Product"&&workOrders>0&&cost>1){cost--;workOrders--;}
-  if(queuedDiscount>0){cost--;queuedDiscount--;}
+  if(queuedDiscount>0){cost=Math.max(1,cost-1);queuedDiscount--;}
   if(card.category==="Operations"&&state.passives.includes("operations-rhythm")&&!operationsUsed)cost--;
   if(first&&state.passives.includes("first-mover"))cost--;
   if(!taxUsed&&tax>0){cost+=tax;taxUsed=true;}
@@ -310,7 +310,7 @@ function drawCards(count){
 function currentCardCost(card,slot){
  const pressure=getPressure();let cost=card.cost;
  if(card.category==="Product"&&state.resources.workOrders>0&&cost>1)cost--;
- if(state.flags.workOrderDiscount>0)cost--;
+ if(state.flags.workOrderDiscount>0)cost=Math.max(1,cost-1);
  if(card.category==="Operations"&&state.passives.includes("operations-rhythm")&&!state.flags.operationsPassiveUsed)cost--;
  if(state.dayPlayedCards.length===0&&state.passives.includes("first-mover"))cost--;
  return Math.max(0,cost)+(!state.energyTaxUsed&&pressure.energyTax>0?Math.ceil(pressure.energyTax):0);
