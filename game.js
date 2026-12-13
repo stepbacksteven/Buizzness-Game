@@ -30,27 +30,28 @@ const statKeys = ["reputation","quality","reach","efficiency","capacity"];
 const categorySymbols = { Marketing:"↗", Operations:"◎", Product:"✦", Finance:"$", Community:"♡" };
 const PASSIVES = [
  {id:"steady-hours",name:"Steady Opening",rarity:"common",description:"Start every day with 1 extra energy."},
- {id:"regulars",name:"Returning Customers",rarity:"common",description:"Gain $3 daily recurring revenue."},
- {id:"rent-saver",name:"Negotiated Rent",rarity:"common",description:"Reduce daily operating costs by $3."},
- {id:"local-buzz",name:"Local Buzz",rarity:"common",description:"Gain 1 Reach at the start of each week."},
- {id:"quality-seal",name:"Quality Seal",rarity:"rare",description:"Product cards also grant 1 Quality."},
- {id:"community-grant",name:"Community Grant",rarity:"rare",description:"The first Community card each day grants 1 Reputation."},
- {id:"finance-rebate",name:"Finance Rebate",rarity:"rare",description:"The first Finance card each day gives $8."},
- {id:"operations-rhythm",name:"Operations Rhythm",rarity:"rare",description:"The first Operations card each day reduces costs by another $2."},
- {id:"market-momentum",name:"Market Momentum",rarity:"epic",description:"Marketing cards add $5 to today's sales."},
- {id:"deep-reserves",name:"Deep Reserves",rarity:"epic",description:"Gain $50 at the start of every new week."},
- {id:"combo-engine",name:"Combo Engine",rarity:"epic",description:"Category chain bonuses trigger again at half strength."},
- {id:"prime-location",name:"Prime Location",rarity:"epic",description:"Increase daily base revenue by 8%."},
- {id:"first-mover",name:"First Mover",rarity:"legendary",description:"Your first card each day costs 1 less energy."},
- {id:"category-market",name:"Category Market",rarity:"legendary",description:"Earn $8 at day close for each distinct category played."}
+ {id:"regulars",name:"Returning Customers",rarity:"common",description:"Gain $4 daily recurring revenue."},
+ {id:"rent-saver",name:"Negotiated Rent",rarity:"common",description:"Reduce daily operating costs by $4."},
+ {id:"local-buzz",name:"Local Buzz",rarity:"common",description:"Gain 1 Reach at the start of each new week."},
+ {id:"quality-seal",name:"Quality Seal",rarity:"rare",description:"Your first Product card each day grants 1 Quality and $5 sales."},
+ {id:"community-grant",name:"Community Grant",rarity:"rare",description:"Your first Community card each day grants 1 Reputation and 1 Protection."},
+ {id:"finance-rebate",name:"Finance Rebate",rarity:"rare",description:"Your first Finance card each day gives $10 cash."},
+ {id:"operations-rhythm",name:"Operations Rhythm",rarity:"rare",description:"Your first Operations card each day costs 1 less energy and saves $3."},
+ {id:"market-momentum",name:"Market Momentum",rarity:"epic",description:"Every Marketing card adds $6 to today's sales."},
+ {id:"deep-reserves",name:"Deep Reserves",rarity:"epic",description:"Gain $40 at the start of every new week."},
+ {id:"combo-engine",name:"Combo Engine",rarity:"epic",description:"Category combinations also trigger a second time at half strength."},
+ {id:"prime-location",name:"Prime Location",rarity:"epic",description:"Increase daily base revenue by 10%."},
+ {id:"first-mover",name:"First Mover",rarity:"legendary",description:"Your first card each day costs 1 less energy and adds $6 sales."},
+ {id:"category-market",name:"Category Market",rarity:"legendary",description:"Earn $10 per distinct category played. Playing all 5 adds another $10."}
 ];
-const RARITY_WEIGHT={common:58,rare:27,epic:12,legendary:3};
+const RARITY_WEIGHT={common:54,rare:28,epic:14,legendary:4};
 function weightedCard(cards){
  const total=cards.reduce((sum,c)=>sum+(RARITY_WEIGHT[c.rarity]||1),0);let roll=Math.random()*total;
  for(const card of cards){roll-=RARITY_WEIGHT[card.rarity]||1;if(roll<=0)return card;}
  return cards[cards.length-1];
 }
 function rarityLabel(value){return value?value.charAt(0).toUpperCase()+value.slice(1):"Common";}
+function cardRarityClass(card){return "card-rarity-"+(card&&card.rarity||"common");}
 function rarityMarkup(card){return '<span class="rarity-tag rarity-'+(card.rarity||"common")+'">'+rarityLabel(card.rarity)+'</span>';}
 function passiveMarkup(passive){return '<span class="rarity-tag rarity-'+passive.rarity+'">'+rarityLabel(passive.rarity)+'</span>';}
 const wait = (ms) => new Promise(resolve => setTimeout(resolve,ms));
@@ -69,15 +70,15 @@ function plannedEnergyCost(ids){
  const tax=Math.ceil(getPressure().energyTax);
  for(let i=0;i<ids.length;i++){
   const card=getCard(ids[i]);if(!card)continue;let cost=card.cost;
+  if(card.category==="Product"&&workOrders>0){cost=Math.max(1,cost-1);workOrders--;}
   if(queuedDiscount>0){cost--;queuedDiscount--;}
-  if(card.category==="Product"&&workOrders>0){cost--;workOrders--;}
   if(card.category==="Operations"&&state.passives.includes("operations-rhythm")&&!operationsUsed)cost--;
   if(first&&state.passives.includes("first-mover"))cost--;
   if(!taxUsed&&tax>0){cost+=tax;taxUsed=true;}
   cost=Math.max(0,cost);if(energy<cost)return false;energy-=cost;
   if(card.category==="Operations")operationsUsed=true;
-  if(card.effect.workOrders)workOrders+=card.effect.workOrders;
-  if(card.positionBonus&&card.positionBonus.slot===i&&card.positionBonus.effect.workOrders)workOrders+=card.positionBonus.effect.workOrders;
+  if(card.effect.workOrders)workOrders=Math.min(2,workOrders+card.effect.workOrders);
+  if(card.positionBonus&&card.positionBonus.slot===i&&card.positionBonus.effect.workOrders)workOrders=Math.min(2,workOrders+card.positionBonus.effect.workOrders);
   if(card.id==="bundle-builder"&&previous==="Operations"&&workOrders>0){workOrders--;queuedDiscount++;}
   previous=card.category;first=false;
  }
@@ -88,15 +89,15 @@ function projectedEnergyRemaining(ids){
  const tax=Math.ceil(getPressure().energyTax);
  for(let i=0;i<ids.length;i++){
   const card=getCard(ids[i]);if(!card)continue;let cost=card.cost;
+  if(card.category==="Product"&&workOrders>0){cost=Math.max(1,cost-1);workOrders--;}
   if(queuedDiscount>0){cost--;queuedDiscount--;}
-  if(card.category==="Product"&&workOrders>0){cost--;workOrders--;}
   if(card.category==="Operations"&&state.passives.includes("operations-rhythm")&&!operationsUsed)cost--;
   if(first&&state.passives.includes("first-mover"))cost--;
   if(!taxUsed&&tax>0){cost+=tax;taxUsed=true;}
   energy-=Math.max(0,cost);
   if(card.category==="Operations")operationsUsed=true;
-  if(card.effect.workOrders)workOrders+=card.effect.workOrders;
-  if(card.positionBonus&&card.positionBonus.slot===i&&card.positionBonus.effect.workOrders)workOrders+=card.positionBonus.effect.workOrders;
+  if(card.effect.workOrders)workOrders=Math.min(2,workOrders+card.effect.workOrders);
+  if(card.positionBonus&&card.positionBonus.slot===i&&card.positionBonus.effect.workOrders)workOrders=Math.min(2,workOrders+card.positionBonus.effect.workOrders);
   if(card.id==="bundle-builder"&&previous==="Operations"&&workOrders>0){workOrders--;queuedDiscount++;}
   previous=card.category;first=false;
  }
@@ -243,7 +244,7 @@ function setupWeek(bossDef) {
   state.isFinalBoss = false;
   state.boss = bossDef;
   state.weekStartCash = state.cash;
-  if(state.week>1&&state.passives.includes("deep-reserves"))state.cash+=50;
+  if(state.week>1&&state.passives.includes("deep-reserves"))state.cash+=40;
   if(state.week>1&&state.passives.includes("local-buzz"))state.stats.reach=clamp(state.stats.reach+1,0,99);
   const stage = Math.max(0,state.week-1);
   const scale = state.endless ? Math.min(1.85,1+stage*0.045) : (1+stage*0.032);
@@ -276,7 +277,8 @@ function resetWeekStats(){
 }
 function resetDailyCardFlags(){
  state.resources={leads:0,loyalty:0,workOrders:0,stock:state.stockCarry||0,reserve:0};state.stockCarry=0;
- state.flags={supplierCredit:false,supplierCreditUnused:false,dynamicPricing:false,retargetingPixel:false,couponProductBonus:0,aftercareUses:0,reviewWall:false,referralNetwork:false,referralLoyalty:0,batchScheduler:false,batchSchedulerCategories:[],crossTraining:false,leanProcess:false,leanCategories:[],profitShare:false,profitShareBase:0,profitShareCategories:[],profitShareBonus:0,neighbourhoodMarket:false,neighbourhoodCategories:[],operationsPassiveUsed:false,communityPassiveUsed:false,financePassiveUsed:false,workOrderDiscount:0,limitedDropFourth:false};
+ state.flags={supplierCredit:false,supplierCreditUnused:false,dynamicPricing:false,retargetingPixel:false,couponProductBonus:0,aftercareUses:0,reviewWall:false,referralNetwork:false,referralLoyalty:0,batchScheduler:false,batchSchedulerCategories:[],crossTraining:false,leanProcess:false,leanCategories:[],profitShare:false,profitShareBase:0,profitShareCategories:[],profitShareBonus:0,neighbourhoodMarket:false,neighbourhoodCategories:[],operationsPassiveUsed:false,communityPassiveUsed:false,financePassiveUsed:false,qualityPassiveUsed:false,firstMoverBonusUsed:false,workOrderDiscount:0,limitedDropFourth:false};
+ state.discount=0;
  state.dayPlayedCards=[];state.lastTokenGain=null;
 }
 function makeDailyCardOffer(){
@@ -307,8 +309,8 @@ function drawCards(count){
 }
 function currentCardCost(card,slot){
  const pressure=getPressure();let cost=card.cost;
+ if(card.category==="Product"&&state.resources.workOrders>0)cost=Math.max(1,cost-1);
  if(state.flags.workOrderDiscount>0)cost--;
- if(card.category==="Product"&&state.resources.workOrders>0)cost--;
  if(card.category==="Operations"&&state.passives.includes("operations-rhythm")&&!state.flags.operationsPassiveUsed)cost--;
  if(state.dayPlayedCards.length===0&&state.passives.includes("first-mover"))cost--;
  return Math.max(0,cost)+(!state.energyTaxUsed&&pressure.energyTax>0?Math.ceil(pressure.energyTax):0);
@@ -347,11 +349,44 @@ function replaceWithStockpileCard(id){
  state.discardPile.push(id);state.hand[index]=replacement;state.drawSwapPending=false;state.selectedCardId=null;render();
 }
 function addResource(key,amount){
- if(state.resources[key]===undefined)return;const value=Math.max(0,Math.floor(amount||0));if(!value)return;
- state.resources[key]+=value;state.lastTokenGain={key,amount:value};
+ const caps={leads:6,loyalty:6,workOrders:2,stock:3};
+ if(state.resources[key]===undefined)return;
+ const requested=Math.max(0,Math.floor(amount||0));if(!requested)return;
+ const before=state.resources[key],limit=caps[key]===undefined?Infinity:caps[key];
+ const gained=Math.max(0,Math.min(requested,limit-before));
+ if(!gained)return;
+ state.resources[key]+=gained;state.lastTokenGain={key,amount:gained};
 }
 function spendResource(key,amount){
  const used=Math.min(state.resources[key]||0,Math.max(0,amount||0));state.resources[key]-=used;return used;
+}
+function applyProductLeadBonuses(spent){
+ if(state.flags.dynamicPricing){state.nextRevenue+=Math.max(0,spent)*5;state.flags.dynamicPricing=false;}
+ if(state.flags.retargetingPixel){
+  state.nextRevenue+=Math.max(0,spent)*5;
+  if(spent>0)addResource("leads",1);
+  state.flags.retargetingPixel=false;
+ }
+ if(state.flags.referralNetwork&&spent>0){
+  addResource("loyalty",spent);state.flags.referralLoyalty+=spent;
+  while(state.flags.referralLoyalty>=2){state.recurring+=10;state.flags.referralLoyalty-=2;}
+ }
+}
+function halfComboEffect(effect){
+ if(!effect)return null;
+ const copy=JSON.parse(JSON.stringify(effect));
+ ["cash","reputation","quality","reach","efficiency","capacity","nextRevenue","recurring","discount","energy","shield","leads","loyalty","workOrders","stock","reserve","profitShareBonus"].forEach(key=>{
+  if(typeof copy[key]==="number"&&copy[key]>0)copy[key]=Math.max(1,Math.floor(copy[key]/2));
+ });
+ ["spendLeads","spendLoyalty"].forEach(key=>{
+  if(!copy[key])return;
+  const spec=copy[key];
+  if(typeof spec.max==="number")spec.max=Math.max(1,Math.ceil(spec.max/2));
+  ["cashEach","nextRevenueEach","recurringEach"].forEach(amountKey=>{
+   if(typeof spec[amountKey]==="number")spec[amountKey]=Math.max(1,Math.floor(spec[amountKey]/2));
+  });
+ });
+ return copy;
 }
 function applyCardEffect(effect,card,slot){
  if(!effect)return;
@@ -367,12 +402,12 @@ function applyCardEffect(effect,card,slot){
  if(effect.recurring)state.recurring+=effect.recurring;
  if(effect.discount)state.discount+=effect.discount;
  if(effect.energy)state.energy=Math.min(8,state.energy+effect.energy);
- if(effect.shield)state.shield+=effect.shield;
+ if(effect.shield)state.shield=Math.min(8,state.shield+effect.shield);
  if(effect.leads)addResource("leads",effect.leads);
  if(effect.loyalty)addResource("loyalty",effect.loyalty);
  if(effect.workOrders)addResource("workOrders",effect.workOrders);
  if(effect.stock)addResource("stock",effect.stock);
- if(effect.reserve)state.resources.reserve+=effect.reserve;
+ if(effect.reserve)state.resources.reserve=Math.min(40,state.resources.reserve+effect.reserve);
  if(effect.profitShareBonus)state.flags.profitShareBonus=(state.flags.profitShareBonus||0)+effect.profitShareBonus;
  if(effect.convertLoyaltyToLeads){const n=spendResource("loyalty",effect.convertLoyaltyToLeads);addResource("leads",n);}
  if(effect.spendLeads){
@@ -380,75 +415,71 @@ function applyCardEffect(effect,card,slot){
   if(spec.cashEach){const value=spent*spec.cashEach;state.cash+=value;state.dayCardCash+=value;}
   if(spec.nextRevenueEach)state.nextRevenue+=spent*spec.nextRevenueEach;
   if(spec.recurringEach)state.recurring+=spent*spec.recurringEach;
-  if(category==="Product"){
-   if(state.flags.dynamicPricing){state.nextRevenue+=spent*6;state.flags.dynamicPricing=false;}
-   if(state.flags.retargetingPixel){state.nextRevenue+=spent*8;if(spent>0)addResource("leads",1);state.flags.retargetingPixel=false;}
-   if(state.flags.referralNetwork&&spent){
-    addResource("loyalty",spent);state.flags.referralLoyalty+=spent;
-    while(state.flags.referralLoyalty>=2){state.recurring+=8;state.flags.referralLoyalty-=2;}
-   }
-  }
+  if(category==="Product")applyProductLeadBonuses(spent);
  }
  if(effect.spendLoyalty){
   const spec=effect.spendLoyalty,spent=spendResource("loyalty",spec.max===undefined?state.resources.loyalty:spec.max);
   if(spec.recurringEach)state.recurring+=spent*spec.recurringEach;
   if(spec.cashEach){const value=spent*spec.cashEach;state.cash+=value;state.dayCardCash+=value;}
  }
- if(category==="Product"&&state.resources.stock>0){spendResource("stock",1);state.nextRevenue+=9;}
+ if(category==="Product"&&state.resources.stock>0){spendResource("stock",1);state.nextRevenue+=7;}
  if(category==="Product"&&state.flags.couponProductBonus){state.nextRevenue+=state.flags.couponProductBonus;state.flags.couponProductBonus=0;}
- if(category==="Product"&&state.flags.reviewWall){addResource("loyalty",1);state.flags.reviewWall=false;}
- if(category==="Marketing"&&state.flags.reviewWall){addResource("leads",2);state.flags.reviewWall=false;}
- if(category==="Operations"&&state.flags.reserveAccountActive)state.resources.reserve+=5;
- if(state.passives.includes("quality-seal")&&category==="Product")addStat("quality",1);
- if(state.passives.includes("community-grant")&&category==="Community"&&!state.flags.communityPassiveUsed){addStat("reputation",1);state.flags.communityPassiveUsed=true;}
- if(state.passives.includes("finance-rebate")&&category==="Finance"&&!state.flags.financePassiveUsed){state.cash+=8;state.dayCardCash+=8;state.flags.financePassiveUsed=true;}
- if(state.passives.includes("operations-rhythm")&&category==="Operations"&&!state.flags.operationsPassiveUsed){state.discount+=2;state.flags.operationsPassiveUsed=true;}
- if(state.passives.includes("market-momentum")&&category==="Marketing")state.nextRevenue+=5;
- if(state.flags.profitShare&&(cash||sales)){
-  state.flags.profitShareBase+=cash+sales;
-  if(category&&!state.flags.profitShareCategories.includes(category))state.flags.profitShareCategories.push(category);
- }
+ if(category==="Product"&&state.flags.reviewWall){addResource("loyalty",1);state.nextRevenue+=5;state.flags.reviewWall=false;}
+ if(category==="Marketing"&&state.flags.reviewWall){addResource("leads",1);state.flags.reviewWall=false;}
+ if(category==="Operations"&&state.flags.reserveAccountActive)state.resources.reserve=Math.min(40,state.resources.reserve+4);
+ if(state.passives.includes("quality-seal")&&category==="Product"&&!state.flags.qualityPassiveUsed){addStat("quality",1);state.nextRevenue+=5;state.flags.qualityPassiveUsed=true;}
+ if(state.passives.includes("community-grant")&&category==="Community"&&!state.flags.communityPassiveUsed){addStat("reputation",1);state.shield=Math.min(8,state.shield+1);state.flags.communityPassiveUsed=true;}
+ if(state.passives.includes("finance-rebate")&&category==="Finance"&&!state.flags.financePassiveUsed){state.cash+=10;state.dayCardCash+=10;state.flags.financePassiveUsed=true;}
+ if(state.passives.includes("operations-rhythm")&&category==="Operations"&&!state.flags.operationsPassiveUsed){state.discount+=3;state.flags.operationsPassiveUsed=true;}
+ if(state.passives.includes("market-momentum")&&category==="Marketing")state.nextRevenue+=6;
  switch(effect.special){
-  case "couponDrop":state.flags.couponProductBonus=8;break;
+  case "couponDrop":state.flags.couponProductBonus=6;break;
   case "retargetingPixel":state.flags.retargetingPixel=true;break;
   case "crossPromotion":
-   if(state.lastTokenGain&&state.lastTokenGain.amount>1)addResource(state.lastTokenGain.key,Math.floor(state.lastTokenGain.amount/2));
+   if(state.lastTokenGain&&state.lastTokenGain.amount>0)addResource(state.lastTokenGain.key,Math.max(1,Math.ceil(state.lastTokenGain.amount/2)));
+   else addResource("leads",1);
    break;
   case "batchScheduler":state.flags.batchScheduler=true;state.flags.batchSchedulerCategories=[];break;
   case "crossTraining":state.flags.crossTraining=true;break;
   case "leanProcess":state.flags.leanProcess=true;state.flags.leanCategories=[];break;
   case "bundleBuilder":
-   if(state.lastPlayedCardCategory==="Marketing"){const n=spendResource("leads",1);state.nextRevenue+=n*18;}
-   else if(state.lastPlayedCardCategory==="Operations"&&state.resources.workOrders>0){spendResource("workOrders",1);state.flags.workOrderDiscount++;}
+   if(state.lastPlayedCardCategory==="Marketing"){
+    const n=spendResource("leads",1);state.nextRevenue+=n?12:5;
+   }else if(state.lastPlayedCardCategory==="Operations"){
+    if(state.resources.workOrders>0){spendResource("workOrders",1);state.flags.workOrderDiscount++;}
+    else{state.cash+=5;state.dayCardCash+=5;}
+   }
    break;
   case "limitedDrop":{
    const n=spendResource("leads",state.resources.leads);
-   state.nextRevenue+=n*12;if(n>=2)addResource("loyalty",2);if(slot===3)state.nextRevenue+=n*6;break;
+   state.nextRevenue+=n*9;if(n>=2)addResource("loyalty",1);if(slot===3)state.nextRevenue+=n*4;
+   applyProductLeadBonuses(n);
+   break;
   }
   case "aftercareKit":state.flags.aftercareUses=2;break;
-  case "supplierCredit":state.flags.supplierCredit=true;state.flags.supplierCreditUnused=true;break;
-  case "reserveAccount":state.resources.reserve+=15;state.flags.reserveAccountActive=true;break;
+  case "reserveAccount":state.resources.reserve=Math.min(40,state.resources.reserve+10);state.flags.reserveAccountActive=true;break;
   case "dynamicPricing":state.flags.dynamicPricing=true;break;
   case "invoiceFactoring":{
-   const value=state.recurring*5;state.cash+=value;state.dayCardCash+=value;state.recurring=0;break;
+   const value=state.recurring>0?state.recurring*3:8;
+   state.cash+=value;state.dayCardCash+=value;
+   if(state.recurring>0)state.recurring=Math.ceil(state.recurring/2);
+   break;
   }
   case "profitShare":state.flags.profitShare=true;state.flags.profitShareBase=0;state.flags.profitShareCategories=[];break;
   case "reviewWall":state.flags.reviewWall=true;break;
-  case "serviceRecovery":state.shield+=2;break;
+  case "serviceRecovery":state.shield=Math.min(8,state.shield+2);break;
   case "neighbourhoodMarket":state.flags.neighbourhoodMarket=true;state.flags.neighbourhoodCategories=[];break;
   case "referralNetwork":state.flags.referralNetwork=true;state.flags.referralLoyalty=0;break;
  }
  if(state.flags.aftercareUses>0&&(state.cash>cashBeforeEffect||state.nextRevenue>salesBeforeEffect)){
-  state.recurring+=5;
-  state.flags.aftercareUses--;
+  state.recurring+=3;state.flags.aftercareUses--;
  }
 }
 function resolveCard(id,slot){
  const card=getCard(id);if(!card)return;
  const profitShareWasActive=state.flags.profitShare;
  const cost=currentCardCost(card);
- let cashCost=card.effect.cashCost||0;
- if(cashCost>0&&state.flags.supplierCredit){cashCost=0;state.flags.supplierCredit=false;state.flags.supplierCreditUnused=false;}
+ const cashCost=card.effect.cashCost||0;
  if(state.energy<cost||state.cash<cashCost){state.hand.push(id);state.lastRivalMove="Could not afford "+card.name+". It was returned to your hand.";return;}
  state.energy-=cost;if(getPressure().energyTax>0)state.energyTaxUsed=true;
  if(state.flags.workOrderDiscount>0)state.flags.workOrderDiscount--;
@@ -461,8 +492,8 @@ function resolveCard(id,slot){
   const chain=categorySequence(previous,card.category);
   if(chain){
    applyCardEffect(chain.effect,null,slot);
-   if(state.flags.crossTraining){applyCardEffect(chain.effect,null,slot);state.flags.crossTraining=false;}
-   else if(state.passives.includes("combo-engine"))applyCardEffect(chain.effect,null,slot);
+   if(state.flags.crossTraining){applyCardEffect(halfComboEffect(chain.effect),null,slot);state.flags.crossTraining=false;}
+   else if(state.passives.includes("combo-engine"))applyCardEffect(halfComboEffect(chain.effect),null,slot);
    state.lastRivalMove=chain.label+" chain! "+chain.detail;
   }
  }
@@ -474,12 +505,12 @@ function resolveCard(id,slot){
   if(state.flags.batchSchedulerCategories.length===2){
    const pair=state.flags.batchSchedulerCategories;
    if(pair[0]!==pair[1])state.energy=Math.min(8,state.energy+1);
-   else{state.cash+=15;state.dayCardCash+=15;}
+   else{state.cash+=10;state.dayCardCash+=10;}
    state.flags.batchScheduler=false;
   }
  }
- if(state.flags.leanProcess&&card.id!=="lean-process"&&!state.flags.leanCategories.includes(card.category)){
-  state.flags.leanCategories.push(card.category);state.discount+=4;
+ if(state.flags.leanProcess&&card.id!=="lean-process"&&!state.flags.leanCategories.includes(card.category)&&state.flags.leanCategories.length<3){
+  state.flags.leanCategories.push(card.category);state.discount+=3;
  }
  if(state.flags.neighbourhoodMarket&&card.id!=="neighbourhood-market"&&!state.flags.neighbourhoodCategories.includes(card.category)){
   state.flags.neighbourhoodCategories.push(card.category);addResource("loyalty",1);
@@ -490,6 +521,7 @@ function resolveCard(id,slot){
   state.flags.profitShareBase+=generatedCash+generatedSales;
   if(!state.flags.profitShareCategories.includes(card.category))state.flags.profitShareCategories.push(card.category);
  }
+ if(state.passives.includes("first-mover")&&!state.flags.firstMoverBonusUsed){state.nextRevenue+=6;state.flags.firstMoverBonusUsed=true;}
  state.lastPlayedCardCategory=card.category;
  state.dayPlayedCards.push(id);
  state.discardPile.push(id);
@@ -520,12 +552,12 @@ async function resolveQueue() {
   finishCloseDay();
 }
 function playCard(id) { return queueCard(id); }function triggerCategoryBonus(category) {
-  if (category==="Marketing") { addStat("reach",1); state.nextRevenue+=12; }
-  if (category==="Operations") { addStat("efficiency",1); state.discount+=3; }
-  if (category==="Product") { addStat("quality",1); state.nextRevenue+=10; }
-  if (category==="Finance") { state.cash+=18; state.dayCardCash+=18; }
-  if (category==="Community") { addStat("reputation",2); state.shield+=1; }
-  state.lastRivalMove = category+" chain bonus activated.";
+ if(category==="Marketing"){addStat("reach",1);state.nextRevenue+=8;}
+ if(category==="Operations"){addStat("efficiency",1);state.discount+=2;}
+ if(category==="Product"){addStat("quality",1);state.nextRevenue+=8;}
+ if(category==="Finance"){state.cash+=12;state.dayCardCash+=12;}
+ if(category==="Community"){addStat("reputation",1);state.shield=Math.min(8,state.shield+1);}
+ state.lastRivalMove=category+" chain bonus activated.";
 }
 function eventBanner() {
   if (!state.event) return "";
@@ -540,11 +572,11 @@ function playerDailyEconomy() {
   const base = 8 + effectiveReach*2.8 + effectiveQuality*1.7 + state.stats.reputation*1.2 + effectiveCapacity*2 + state.stats.efficiency*0.7;
   const eventMult = event.revenueMult || 1;
   const recurring = state.recurring*(1-pressure.recurringCut);
-  const passiveRecurring=state.passives.includes("regulars")?3:0;
-  const passiveMultiplier=state.passives.includes("prime-location")?1.08:1;
+  const passiveRecurring=state.passives.includes("regulars")?4:0;
+  const passiveMultiplier=state.passives.includes("prime-location")?1.10:1;
   const revenue = Math.max(0,Math.round((base*passiveMultiplier*eventMult*pressure.revenueMultiplier) + state.nextRevenue*pressure.nextRevenueMultiplier + recurring + passiveRecurring));
   const eventExpense = event.expenseAdd || 0;
-  const passiveDiscount=state.passives.includes("rent-saver")?3:0;
+  const passiveDiscount=state.passives.includes("rent-saver")?4:0;
   const expenses = Math.max(3,Math.round(10 + state.overhead - state.stats.efficiency*0.75 + pressure.expenseAdd + eventExpense - state.discount - passiveDiscount));
   return { revenue:revenue, expenses:expenses };
 }
@@ -575,29 +607,31 @@ function closeDay() {
   finishCloseDay();
 }
 function finishCloseDay(){
-  for(const id of state.hand){const card=getCard(id);if(card&&card.unplayedBonus)applyCardEffect(card.unplayedBonus,card,-1);}
-  if(state.flags.supplierCreditUnused){state.cash+=10;state.dayCardCash+=10;}
-  if(state.resources.reserve>0){const payout=Math.round(state.resources.reserve*1.2);state.cash+=payout;state.dayCardCash+=payout;}
+ for(const id of state.hand){const card=getCard(id);if(card&&card.unplayedBonus)applyCardEffect(card.unplayedBonus,card,-1);}
+ if(state.resources.reserve>0){const payout=Math.round(state.resources.reserve*1.2);state.cash+=payout;state.dayCardCash+=payout;}
  state.stockCarry=state.resources.stock||0;
-  if(state.flags.neighbourhoodMarket&&state.flags.neighbourhoodCategories.length>=3){state.cash+=25;state.dayCardCash+=25;}
-  if(state.flags.profitShare&&state.flags.profitShareCategories.length>=3){const payout=Math.round(state.flags.profitShareBase*0.15)+(state.flags.profitShareBonus||0);state.cash+=payout;state.dayCardCash+=payout;}
-  if(state.passives.includes("category-market")){const distinct=new Set(state.dayPlayedCards.map(id=>getCard(id).category)).size;const payout=distinct*8;state.cash+=payout;state.dayCardCash+=payout;}
-  const before=state.cash,economy=playerDailyEconomy();state.cash+=economy.revenue-economy.expenses;
-  const pressure=getPressure();let cashDrain=pressure.cashDrain;
-  if(state.shield>0&&cashDrain>0){const blocked=Math.min(state.shield,cashDrain);state.shield-=blocked;cashDrain-=blocked;}
-  state.cash-=Math.round(cashDrain);
-  let repDrain=pressure.reputationDrain;
-  if(state.shield>0&&repDrain>0){const blocked=Math.min(state.shield,repDrain);state.shield-=blocked;repDrain-=blocked;}
-  state.stats.reputation=clamp(state.stats.reputation-Math.round(repDrain),0,99);
-  const rivalResult=rivalDailyTurn();
-  state.weekRevenue+=economy.revenue;state.weekExpenses+=economy.expenses;state.weekCardCash+=state.dayCardCash;
-  const profit=state.cash-before;
-  const result={day:state.day,revenue:economy.revenue,expenses:economy.expenses,profit,cash:state.cash,playerValue:companyValue(state.stats,state.cash,state.recurring),rivalRevenue:rivalResult.revenue,rivalExpenses:rivalResult.expenses,rivalCash:state.rival.cash,rivalMove:rivalResult.move};
-  state.dayResults.push(result);state.lastDay=result;
-  if(state.cash < -100||state.stats.reputation<=0){state.gameOverReason=state.cash < -100?"Your cash ran too low to keep operating.":"Your reputation collapsed and customers stopped coming back.";state.phase="gameOver";}
-  else if(state.day>=7){state.playerValue=companyValue(state.stats,state.cash,state.recurring);state.rivalValue=companyValue(state.rival.stats,state.rival.cash,state.rival.recurring);state.weekWon=state.playerValue>=state.rivalValue;state.phase="weekResult";}
-  else state.phase="dayResult";
-  render();
+ if(state.flags.neighbourhoodMarket&&state.flags.neighbourhoodCategories.length>=3){state.cash+=20;state.dayCardCash+=20;}
+ if(state.flags.profitShare&&state.flags.profitShareCategories.length>=2){const payout=Math.round(state.flags.profitShareBase*0.25)+(state.flags.profitShareBonus||0);state.cash+=payout;state.dayCardCash+=payout;}
+ if(state.passives.includes("category-market")){
+  const distinct=new Set(state.dayPlayedCards.map(id=>getCard(id).category)).size;
+  const payout=distinct*10+(distinct===5?10:0);state.cash+=payout;state.dayCardCash+=payout;
+ }
+ const before=state.cash,economy=playerDailyEconomy();state.cash+=economy.revenue-economy.expenses;
+ const pressure=getPressure();let cashDrain=pressure.cashDrain;
+ if(state.shield>0&&cashDrain>0){const blocked=Math.min(state.shield,Math.ceil(cashDrain/5));state.shield-=blocked;cashDrain=Math.max(0,cashDrain-blocked*5);}
+ state.cash-=Math.round(cashDrain);
+ let repDrain=pressure.reputationDrain;
+ if(state.shield>0&&repDrain>0){const blocked=Math.min(state.shield,repDrain);state.shield-=blocked;repDrain-=blocked;}
+ state.stats.reputation=clamp(state.stats.reputation-Math.round(repDrain),0,99);
+ const rivalResult=rivalDailyTurn();
+ state.weekRevenue+=economy.revenue;state.weekExpenses+=economy.expenses;state.weekCardCash+=state.dayCardCash;
+ const profit=state.cash-before;
+ const result={day:state.day,revenue:economy.revenue,expenses:economy.expenses,profit,cash:state.cash,playerValue:companyValue(state.stats,state.cash,state.recurring),rivalRevenue:rivalResult.revenue,rivalExpenses:rivalResult.expenses,rivalCash:state.rival.cash,rivalMove:rivalResult.move};
+ state.dayResults.push(result);state.lastDay=result;
+ if(state.cash < -100||state.stats.reputation<=0){state.gameOverReason=state.cash < -100?"Your cash ran too low to keep operating.":"Your reputation collapsed and customers stopped coming back.";state.phase="gameOver";}
+ else if(state.day>=7){state.playerValue=companyValue(state.stats,state.cash,state.recurring);state.rivalValue=companyValue(state.rival.stats,state.rival.cash,state.rival.recurring);state.weekWon=state.playerValue>=state.rivalValue;state.phase="weekResult";}
+ else state.phase="dayResult";
+ render();
 }
 function advanceDay() {
   if (state.phase!=="dayResult") return;
