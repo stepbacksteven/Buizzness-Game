@@ -770,12 +770,12 @@ function renderTutorial(){
 }
 function applyTutorialSpotlight(){
  if(!state.tutorialActive)return;
- let selectors=[];
- if(state.tutorialStep===0||state.tutorialStep===1)selectors=[".hand-panel",".playfield-panel"];
- else if(state.tutorialStep===2)selectors=[".resource-panel"];
- else if(state.tutorialStep===3)selectors=[".hand-panel",".rival-card"];
- else selectors=[".close-day-button"];
- selectors.forEach(selector=>screen.querySelectorAll(selector).forEach(element=>element.classList.add("tutorial-focus")));
+ const targets=[".hand-panel",".playfield-panel",".resource-panel",".rival-card",".close-day-button"];
+ const selector=targets[state.tutorialStep]||targets[4];
+ const target=screen.querySelector(selector);
+ if(!target)return;
+ target.classList.add("tutorial-focus");
+ target.scrollIntoView({behavior:"smooth",block:"center",inline:"nearest"});
 }
 function renderResourceBar(){
  const r=state.resources;
