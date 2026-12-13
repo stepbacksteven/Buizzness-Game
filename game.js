@@ -520,9 +520,12 @@ function playerDailyEconomy() {
   const base = 8 + effectiveReach*2.8 + effectiveQuality*1.7 + state.stats.reputation*1.2 + effectiveCapacity*2 + state.stats.efficiency*0.7;
   const eventMult = event.revenueMult || 1;
   const recurring = state.recurring*(1-pressure.recurringCut);
-  const revenue = Math.max(0,Math.round((base*eventMult*pressure.revenueMultiplier) + state.nextRevenue*pressure.nextRevenueMultiplier + recurring));
+  const passiveRecurring=state.passives.includes("regulars")?3:0;
+  const passiveMultiplier=state.passives.includes("prime-location")?1.08:1;
+  const revenue = Math.max(0,Math.round((base*passiveMultiplier*eventMult*pressure.revenueMultiplier) + state.nextRevenue*pressure.nextRevenueMultiplier + recurring + passiveRecurring));
   const eventExpense = event.expenseAdd || 0;
-  const expenses = Math.max(3,Math.round(10 + state.overhead - state.stats.efficiency*0.75 + pressure.expenseAdd + eventExpense - state.discount));
+  const passiveDiscount=state.passives.includes("rent-saver")?3:0;
+  const expenses = Math.max(3,Math.round(10 + state.overhead - state.stats.efficiency*0.75 + pressure.expenseAdd + eventExpense - state.discount - passiveDiscount));
   return { revenue:revenue, expenses:expenses };
 }
 function rivalDailyTurn() {
@@ -549,9 +552,14 @@ function closeDay() {
   if(orderedFieldCards().length){resolveQueue();return;}
   finishCloseDay();
 }
-function finishCloseDay() {
-  const before=state.cash,economy=playerDailyEconomy();
-  state.cash+=economy.revenue-economy.expenses;
+function finishCloseDay(){
+  for(const id of state.hand){const card=getCard(id);if(card&&card.unplayedBonus)applyCardEffect(card.unplayedBonus,card,-1);}
+  if(state.flags.supplierCreditUnused){state.cash+=10;state.dayCardCash+=10;}
+  if(state.resources.reserve>0){const payout=Math.round(state.resources.reserve*1.2);state.cash+=payout;state.dayCardCash+=payout;}
+  if(state.flags.neighbourhoodMarket&&state.flags.neighbourhoodCategories.length>=3){state.cash+=25;state.dayCardCash+=25;}
+  if(state.flags.profitShare&&state.flags.profitShareCategories.length>=3){const payout=Math.round(state.flags.profitShareBase*0.15)+(state.flags.profitShareBonus||0);state.cash+=payout;state.dayCardCash+=payout;}
+  if(state.passives.includes("category-market")){const distinct=new Set(state.dayPlayedCards.map(id=>getCard(id).category)).size;const payout=distinct*8;state.cash+=payout;state.dayCardCash+=payout;}
+  const before=state.cash,economy=playerDailyEconomy();state.cash+=economy.revenue-economy.expenses;
   const pressure=getPressure();let cashDrain=pressure.cashDrain;
   if(state.shield>0&&cashDrain>0){const blocked=Math.min(state.shield,cashDrain);state.shield-=blocked;cashDrain-=blocked;}
   state.cash-=Math.round(cashDrain);
@@ -561,13 +569,14 @@ function finishCloseDay() {
   const rivalResult=rivalDailyTurn();
   state.weekRevenue+=economy.revenue;state.weekExpenses+=economy.expenses;state.weekCardCash+=state.dayCardCash;
   const profit=state.cash-before;
-  const result={day:state.day,revenue:economy.revenue,expenses:economy.expenses,profit:profit,cash:state.cash,playerValue:companyValue(state.stats,state.cash,state.recurring),rivalRevenue:rivalResult.revenue,rivalExpenses:rivalResult.expenses,rivalCash:state.rival.cash,rivalMove:rivalResult.move};
+  const result={day:state.day,revenue:economy.revenue,expenses:economy.expenses,profit,cash:state.cash,playerValue:companyValue(state.stats,state.cash,state.recurring),rivalRevenue:rivalResult.revenue,rivalExpenses:rivalResult.expenses,rivalCash:state.rival.cash,rivalMove:rivalResult.move};
   state.dayResults.push(result);state.lastDay=result;
   if(state.cash < -100||state.stats.reputation<=0){state.gameOverReason=state.cash < -100?"Your cash ran too low to keep operating.":"Your reputation collapsed and customers stopped coming back.";state.phase="gameOver";}
   else if(state.day>=7){state.playerValue=companyValue(state.stats,state.cash,state.recurring);state.rivalValue=companyValue(state.rival.stats,state.rival.cash,state.rival.recurring);state.weekWon=state.playerValue>=state.rivalValue;state.phase="weekResult";}
   else state.phase="dayResult";
   render();
-}function advanceDay() {
+}
+function advanceDay() {
   if (state.phase!=="dayResult") return;
   state.day += 1;
   if (state.day===4) activateEvent();
@@ -577,49 +586,36 @@ function activateEvent() {
   const event = pick(EVENTS);
   state.event = event;
   if (event.player.cash) { state.cash += event.player.cash; state.dayCardCash += event.player.cash; }
-  if (event.player.reputation) state.stats.reputation = clamp(state.stats.reputation+event.player.reputation,0,99);
+  if (event.player.reputation) {const change=event.player.reputation<0&&state.shield>0?Math.min(0,event.player.reputation+1):event.player.reputation;if(change!==event.player.reputation)state.shield--;state.stats.reputation=clamp(state.stats.reputation+change,0,99);}
   if (event.player.quality) state.stats.quality = clamp(state.stats.quality+event.player.quality,0,99);
   if (event.rival.cash) state.rival.cash += event.rival.cash;
   if (event.rival.reputation) state.rival.stats.reputation = clamp(state.rival.stats.reputation+event.rival.reputation,0,99);
   if (event.rival.quality) state.rival.stats.quality = clamp(state.rival.stats.quality+event.rival.quality,0,99);
 }
-function makeRewardOffer() {
-  const options = shuffle(CARDS).filter(c=>!state.deck.includes(c.id));
-  let selected = options.slice(0,3);
-  if (selected.length<3) selected = shuffle(CARDS).slice(0,3);
-  state.rewardCards = selected.map(c=>c.id);
+function makePassiveOffer(){
+  const pool=PASSIVES.filter(passive=>!state.passives.includes(passive.id));
+  if(!pool.length)return weightedCard(PASSIVES);
+  return weightedCard(pool);
 }
-function continueWeek() {
-  if (state.phase!=="weekResult") return;
-  if (!state.weekWon) { state.phase="gameOver"; state.gameOverReason="Your rival ended the week with a higher company value."; render(); return; }
-  if (state.isFinalBoss) { state.phase="victory"; render(); return; }
+function continueWeek(){
+  if(state.phase!=="weekResult")return;
+  if(!state.weekWon){state.phase="gameOver";state.gameOverReason="Your rival ended the week with a higher company value.";render();return;}
+  if(state.isFinalBoss){state.phase="victory";render();return;}
   state.defeatedModifiers.push(state.boss.modifier);
-  makeRewardOffer();
-  state.phase="reward";
-  render();
+  state.weekPassive=makePassiveOffer();
+  state.phase="passiveReward";render();
 }
-function takeReward(id) {
-  if (state.phase!=="reward") return;
-  if (state.deck.includes(id)) state.mastery[id] = Math.min(5,(state.mastery[id]||1)+1);
-  else state.deck.push(id);
-  if (state.week===10 && !state.endless) {
-    state.phase="finalIntro";
-    render();
-    return;
-  }
-  state.week += 1;
-  if (state.endless) {
-    let next = pick(BUSINESSES.filter(b=>b.id!==state.boss.id));
-    setupWeek(next);
-  } else {
-    setupWeek(state.bosses[state.week-1]);
-  }
+function takePassiveReward(){
+  if(state.phase!=="passiveReward"||!state.weekPassive)return;
+  if(!state.passives.includes(state.weekPassive.id))state.passives.push(state.weekPassive.id);
+  state.weekPassive=null;
+  if(state.week===10&&!state.endless){state.phase="finalIntro";render();return;}
+  state.week++;
+  if(state.endless)setupWeek(pick(BUSINESSES.filter(b=>b.id!==state.boss.id)));
+  else setupWeek(state.bosses[state.week-1]);
 }
-function startEndless() {
-  state.endless = true;
-  state.isFinalBoss = false;
-  state.week = 11;
-  state.defeatedModifiers = state.defeatedModifiers.slice();
+function startEndless(){
+  state.endless=true;state.isFinalBoss=false;state.week=11;
   setupWeek(pick(BUSINESSES));
 }
 function currentBossModifierText() {
