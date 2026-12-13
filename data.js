@@ -74,7 +74,7 @@ const CARDS = [
 /* Category pairs are intentionally simple and visible: the second card gets the listed bonus. */
 const CATEGORY_CHAINS = {
   "Community>Marketing": {label:"Word of mouth",detail:"Community then Marketing creates 1 Lead and 1 Loyalty.",effect:{loyalty:1,leads:1}},
-  "Marketing>Product": {label:"Turn interest into orders",detail:"Marketing then Product spends up to 1 Lead for $8 sales.",effect:{spendLeads:{max:1,nextRevenueEach:8}}},
+  "Marketing>Product": {label:"Turn interest into orders",detail:"Marketing then Product adds $8 in extra sales.",effect:{nextRevenue:8}},
   "Product>Marketing": {label:"Showcase effect",detail:"Product then Marketing creates 1 Lead.",effect:{leads:1}},
   "Finance>Operations": {label:"Funded workflow",detail:"Finance then Operations creates 1 Work Order and saves $2 today.",effect:{workOrders:1,discount:2}},
   "Operations>Finance": {label:"Efficient cashflow",detail:"Operations then Finance creates $6 cash and $2 reserve.",effect:{cash:6,reserve:2}},
