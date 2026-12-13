@@ -302,9 +302,6 @@ function rivalDailyTurn() {
     const key = pick(["quality","reach","efficiency","capacity"]);
     rival.stats[key] = clamp(rival.stats[key]+Math.ceil(move.growth/2),0,99);
   }
-  if (event.cash) rival.cash += event.cash;
-  if (event.reputation) rival.stats.reputation = clamp(rival.stats.reputation+event.reputation,0,99);
-  if (event.quality) rival.stats.quality = clamp(rival.stats.quality+event.quality,0,99);
   rival.value = companyValue(rival.stats,rival.cash,rival.recurring);
   state.lastRivalMove = rival.name+" used "+move.name+". Revenue "+money(revenue)+", costs "+money(expenses)+".";
   return {revenue:revenue,expenses:expenses,move:move.name,profit:revenue-expenses};
@@ -315,7 +312,6 @@ function closeDay() {
   const economy = playerDailyEconomy();
   const event = state.event ? state.event.player : {};
   state.cash += economy.revenue - economy.expenses;
-  if (event.cash) { state.cash += event.cash; state.dayCardCash += event.cash; }
   const pressure = getPressure();
   let cashDrain = pressure.cashDrain;
   if (state.shield>0 && cashDrain>0) {
@@ -331,8 +327,6 @@ function closeDay() {
     repDrain -= blocked;
   }
   state.stats.reputation = clamp(state.stats.reputation-Math.round(repDrain),0,99);
-  if (event.reputation) state.stats.reputation = clamp(state.stats.reputation+event.reputation,0,99);
-  if (event.quality) state.stats.quality = clamp(state.stats.quality+event.quality,0,99);
   const rivalResult = rivalDailyTurn();
   state.weekRevenue += economy.revenue;
   state.weekExpenses += economy.expenses;
@@ -368,7 +362,7 @@ function advanceDay() {
 function activateEvent() {
   const event = pick(EVENTS);
   state.event = event;
-  if (event.player.cash) state.cash += event.player.cash;
+  if (event.player.cash) { state.cash += event.player.cash; state.dayCardCash += event.player.cash; }
   if (event.player.reputation) state.stats.reputation = clamp(state.stats.reputation+event.player.reputation,0,99);
   if (event.player.quality) state.stats.quality = clamp(state.stats.quality+event.player.quality,0,99);
   if (event.rival.cash) state.rival.cash += event.rival.cash;
