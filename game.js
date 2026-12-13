@@ -3,9 +3,10 @@ const $ = (id) => document.getElementById(id);
 const state = {
   phase:"menu", week:1, day:1, classId:null, classDef:null,
   stats:null, overhead:0, cash:0, deck:[], drawPile:[], discardPile:[], hand:[],
-  energy:5, mastery:{}, playCounts:{}, categoryPlays:{}, starterCards:[],
+  energy:5, playCounts:{}, categoryPlays:{}, starterCards:[], passives:[], weekPassive:null,
+  resources:{leads:0,loyalty:0,workOrders:0,stock:0,reserve:0}, flags:{}, dayPlayedCards:[], lastTokenGain:null,
   playfield:[null,null,null,null], dailyOffer:[], selectedCardId:null, processing:false, resolveIndex:-1, resolvedCount:0,
-  extraDrawCount:0, firstDayPending:false, tutorialActive:false, tutorialStep:0,
+  extraDrawCount:0, drawSwapPending:false, deckViewerOpen:false, tutorialActive:false, tutorialStep:0,
   lastPlayedCardCategory:null, wheelNoise:[], wheelRevealing:false,
   wheelSpinning:false, bosses:[], boss:null, rival:null, activeModifiers:[],
   defeatedModifiers:[], event:null, dayResults:[], weekResults:[],
@@ -13,7 +14,7 @@ const state = {
   recurring:0, discount:0, shield:0, nextRevenue:0, dayCashBefore:0,
   dayCardCash:0, energyTaxUsed:false, statPressureUsed:false,
   lastRivalMove:"Waiting for the day to begin", lastDay:null,
-  weekWon:false, playerValue:0, rivalValue:0, rewardCards:[],
+  weekWon:false, playerValue:0, rivalValue:0, weekPassive:null,
   endless:false, isFinalBoss:false, gameOverReason:""
 };
 let wheelTimer = null;
@@ -27,61 +28,81 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, ch => ({ "&":"&a
 const statNames = { reputation:"Reputation", quality:"Quality", reach:"Reach", efficiency:"Efficiency", capacity:"Capacity" };
 const statKeys = ["reputation","quality","reach","efficiency","capacity"];
 const categorySymbols = { Marketing:"↗", Operations:"◎", Product:"✦", Finance:"$", Community:"♡" };
+const PASSIVES = [
+ {id:"steady-hours",name:"Steady Opening",rarity:"common",description:"Start every day with 1 extra energy."},
+ {id:"regulars",name:"Returning Customers",rarity:"common",description:"Gain $3 daily recurring revenue."},
+ {id:"rent-saver",name:"Negotiated Rent",rarity:"common",description:"Reduce daily operating costs by $3."},
+ {id:"local-buzz",name:"Local Buzz",rarity:"common",description:"Gain 1 Reach at the start of each week."},
+ {id:"quality-seal",name:"Quality Seal",rarity:"rare",description:"Product cards also grant 1 Quality."},
+ {id:"community-grant",name:"Community Grant",rarity:"rare",description:"The first Community card each day grants 1 Reputation."},
+ {id:"finance-rebate",name:"Finance Rebate",rarity:"rare",description:"The first Finance card each day gives $8."},
+ {id:"operations-rhythm",name:"Operations Rhythm",rarity:"rare",description:"The first Operations card each day reduces costs by another $2."},
+ {id:"market-momentum",name:"Market Momentum",rarity:"epic",description:"Marketing cards add $5 to today's sales."},
+ {id:"deep-reserves",name:"Deep Reserves",rarity:"epic",description:"Gain $50 at the start of every new week."},
+ {id:"combo-engine",name:"Combo Engine",rarity:"epic",description:"Category chain bonuses trigger again at half strength."},
+ {id:"prime-location",name:"Prime Location",rarity:"epic",description:"Increase daily base revenue by 8%."},
+ {id:"first-mover",name:"First Mover",rarity:"legendary",description:"Your first card each day costs 1 less energy."},
+ {id:"category-market",name:"Category Market",rarity:"legendary",description:"Earn $8 at day close for each distinct category played."}
+];
+const RARITY_WEIGHT={common:58,rare:27,epic:12,legendary:3};
+function weightedCard(cards){
+ const total=cards.reduce((sum,c)=>sum+(RARITY_WEIGHT[c.rarity]||1),0);let roll=Math.random()*total;
+ for(const card of cards){roll-=RARITY_WEIGHT[card.rarity]||1;if(roll<=0)return card;}
+ return cards[cards.length-1];
+}
+function rarityLabel(value){return value?value.charAt(0).toUpperCase()+value.slice(1):"Common";}
+function rarityMarkup(card){return '<span class="rarity-tag rarity-'+(card.rarity||"common")+'">'+rarityLabel(card.rarity)+'</span>';}
+function passiveMarkup(passive){return '<span class="rarity-tag rarity-'+passive.rarity+'">'+rarityLabel(passive.rarity)+'</span>';}
 const wait = (ms) => new Promise(resolve => setTimeout(resolve,ms));
 const displayStat = (value) => Math.round(Number(value)||0);
 const categorySequence = (first,second) => CATEGORY_CHAINS[first+">"+second] || null;
-function cardImpactText(card) {
-  const e=card.effect, bits=[];
-  [["reach","Reach"],["quality","Quality"],["reputation","Reputation"],["efficiency","Efficiency"],["capacity","Capacity"]].forEach(([key,label])=>{if(e[key])bits.push("+"+Math.round(e[key])+" "+label);});
-  if(e.cash)bits.push("+"+money(e.cash)+" cash");
-  if(e.cashCost)bits.push("-"+money(e.cashCost)+" cash");
-  if(e.nextRevenue)bits.push("+"+money(e.nextRevenue)+" sales today");
-  if(e.recurring)bits.push("+"+money(e.recurring)+"/day recurring");
-  if(e.discount)bits.push("-"+money(e.discount)+"/day costs");
-  if(e.energy)bits.push("+"+e.energy+" energy");
-  if(e.draw)bits.push("Draw "+e.draw);
-  if(e.shield)bits.push("+"+e.shield+" protection");
-  return bits.join("  ·  ") || "A flexible business move";
-}
-function cardFlavor(card) {
-  const parts=(card.description||"").split(". ");
-  return parts.length>1?parts[0]+".":(card.description||"");
-}
+function cardImpactText(card){return card.summary||card.description||"A flexible business move";}
+function cardFlavor(card){return card.flavor||"";}
 function cardComboHints(category) {
   return Object.entries(CATEGORY_CHAINS).filter(([key])=>key.endsWith(">"+category)).map(([key,chain])=>{
     const previous=key.split(">")[0];
     return "After "+previous+": "+chain.label+" ("+cardImpactText({effect:chain.effect})+")";
   });
 }
-function plannedEnergyCost(ids) {
-  let energy=state.energy,taxUsed=state.energyTaxUsed;
-  const tax=Math.ceil(getPressure().energyTax);
-  for(const id of ids){
-    const card=getCard(id);if(!card)continue;
-    const cost=card.cost+(!taxUsed&&tax>0?tax:0);
-    if(energy<cost)return false;
-    energy-=cost;if(tax>0)taxUsed=true;
-    energy=Math.min(8,energy+(card.effect.energy||0));
-  }
-  return true;
+function plannedEnergyCost(ids){
+ let energy=state.energy,workOrders=state.resources.workOrders||0,first=true,operationsUsed=false,taxUsed=state.energyTaxUsed;
+ const tax=Math.ceil(getPressure().energyTax);
+ for(let i=0;i<ids.length;i++){
+  const card=getCard(ids[i]);if(!card)continue;let cost=card.cost;
+  if(card.category==="Product"&&workOrders>0){cost--;workOrders--;}
+  if(card.category==="Operations"&&state.passives.includes("operations-rhythm")&&!operationsUsed)cost--;
+  if(first&&state.passives.includes("first-mover"))cost--;
+  if(!taxUsed&&tax>0){cost+=tax;taxUsed=true;}
+  cost=Math.max(0,cost);if(energy<cost)return false;energy-=cost;
+  if(card.category==="Operations")operationsUsed=true;
+  if(card.effect.workOrders)workOrders+=card.effect.workOrders;
+  if(card.positionBonus&&card.positionBonus.slot===i&&card.positionBonus.effect.workOrders)workOrders+=card.positionBonus.effect.workOrders;
+  first=false;
+ }
+ return true;
 }
-function projectedEnergyRemaining(ids) {
-  let energy=state.energy,taxUsed=state.energyTaxUsed;
-  const tax=Math.ceil(getPressure().energyTax);
-  for(const id of ids){
-    const card=getCard(id);if(!card)continue;
-    const cost=card.cost+(!taxUsed&&tax>0?tax:0);
-    energy-=cost;if(tax>0)taxUsed=true;
-    energy=Math.min(8,energy+(card.effect.energy||0));
-  }
-  return Math.max(0,energy);
+function projectedEnergyRemaining(ids){
+ let energy=state.energy,workOrders=state.resources.workOrders||0,first=true,operationsUsed=false,taxUsed=state.energyTaxUsed;
+ const tax=Math.ceil(getPressure().energyTax);
+ for(let i=0;i<ids.length;i++){
+  const card=getCard(ids[i]);if(!card)continue;let cost=card.cost;
+  if(card.category==="Product"&&workOrders>0){cost--;workOrders--;}
+  if(card.category==="Operations"&&state.passives.includes("operations-rhythm")&&!operationsUsed)cost--;
+  if(first&&state.passives.includes("first-mover"))cost--;
+  if(!taxUsed&&tax>0){cost+=tax;taxUsed=true;}
+  energy-=Math.max(0,cost);
+  if(card.category==="Operations")operationsUsed=true;
+  if(card.effect.workOrders)workOrders+=card.effect.workOrders;
+  if(card.positionBonus&&card.positionBonus.slot===i&&card.positionBonus.effect.workOrders)workOrders+=card.positionBonus.effect.workOrders;
+  first=false;
+ }
+ return Math.max(0,energy);
 }
-function plannedCashCost(ids) {
-  let cash=state.cash;
-  for(const id of ids){const card=getCard(id);if(!card)continue;cash-=card.effect.cashCost||0;if(cash<0)return false;cash+=card.effect.cash||0;}
-  return true;
+function plannedCashCost(ids){
+ let cash=state.cash,credit=!!(state.flags&&state.flags.supplierCredit);
+ for(const id of ids){const card=getCard(id);if(!card)continue;let cost=card.effect.cashCost||0;if(cost>0&&credit){cost=0;credit=false;}cash-=cost;if(cash<0)return false;cash+=card.effect.cash||0;}
+ return true;
 }
-
 function companyValue(stats,cash,recurring) {
   return Math.round(cash + stats.reputation*9 + stats.quality*7 + stats.reach*6 + stats.efficiency*5 + stats.capacity*8 + recurring*4);
 }
@@ -189,16 +210,22 @@ function startRun() {
   state.stats = Object.assign({},c.stats);
   state.overhead = c.overhead;
   state.cash = 0;
-  state.firstDayPending = true;
   state.tutorialActive = true;
   state.tutorialStep = 0;
-  state.deck = Array.from(new Set(state.starterCards));
-  state.mastery = {};
+  state.deck = state.starterCards.slice();
+  state.passives = [];
+  state.weekPassive = null;
   state.playCounts = {};
   state.categoryPlays = {};
   state.recurring = 0;
   state.discount = 0;
   state.shield = 0;
+  state.resources = {leads:0,loyalty:0,workOrders:0,stock:0,reserve:0};
+  state.flags = {};
+  state.dayPlayedCards = [];
+  state.lastTokenGain = null;
+  state.drawSwapPending = false;
+  state.deckViewerOpen = false;
   state.defeatedModifiers = [];
   const randomizedRivals = shuffle(BUSINESSES);
   state.bosses = randomizedRivals.slice(0,10);
@@ -211,6 +238,8 @@ function setupWeek(bossDef) {
   state.isFinalBoss = false;
   state.boss = bossDef;
   state.weekStartCash = state.cash;
+  if(state.week>1&&state.passives.includes("deep-reserves"))state.cash+=50;
+  if(state.week>1&&state.passives.includes("local-buzz"))state.stats.reach=clamp(state.stats.reach+1,0,99);
   const stage = Math.max(0,state.week-1);
   const scale = state.endless ? Math.min(1.85,1+stage*0.045) : (1+stage*0.032);
   const stats = {};
@@ -234,145 +263,89 @@ function setupFinalBoss() {
   resetWeekStats();
   beginDay();
 }
-function resetWeekStats() {
-  state.day = 1;
-  state.event = null;
-  state.dayResults = [];
-  state.weekResults = [];
-  state.weekRevenue = 0;
-  state.weekExpenses = 0;
-  state.weekCardCash = 0;
-  state.discount = 0;
-  state.shield = 0;
-  state.lastRivalMove = "Waiting for the day to begin";
-  state.playfield = [null,null,null,null]; state.dailyOffer = []; state.selectedCardId = null; state.processing = false; state.resolveIndex = -1; state.resolvedCount = 0; state.lastPlayedCardCategory = null;
-  state.phase = "game";
+function resetWeekStats(){
+ state.day=1;state.event=null;state.dayResults=[];state.weekResults=[];state.weekRevenue=0;state.weekExpenses=0;state.weekCardCash=0;
+ state.discount=0;state.shield=0;state.lastRivalMove="Waiting for the day to begin";
+ state.playfield=[null,null,null,null];state.dailyOffer=[];state.selectedCardId=null;state.processing=false;state.resolveIndex=-1;state.resolvedCount=0;state.lastPlayedCardCategory=null;
+ state.phase="game";
 }
-function beginDay() {
-  state.energy=5;
-  state.drawPile=shuffle(state.deck.slice());
-  state.discardPile=[];
-  state.hand=[];
-  state.playfield=[null,null,null,null];
-  state.selectedCardId=null;
-  state.processing=false;
-  state.resolveIndex=-1;
-  state.resolvedCount=0;
-  state.lastPlayedCardCategory=null;
-  state.nextRevenue=0;
-  state.dayCardCash=0;
-  state.categoryPlays={};
-  state.energyTaxUsed=false;
-  state.statPressureUsed=false;
-  state.extraDrawCount=0;
-  state.dayCashBefore=state.cash;
-  state.dailyOffer=[];
-  if(state.firstDayPending){
-    state.firstDayPending=false;
-    drawCards(2);
-    state.phase="game";
-  } else {
-    state.dailyOffer=shuffle(CARDS).slice(0,2).map(card=>card.id);
-    state.phase="dailyDraft";
-  }
-  render();
+function resetDailyCardFlags(){
+ state.resources={leads:0,loyalty:0,workOrders:0,stock:0,reserve:0};
+ state.flags={supplierCredit:false,supplierCreditUnused:false,dynamicPricing:false,retargetingPixel:false,couponProductBonus:0,aftercareUses:0,reviewWall:false,referralNetwork:false,referralLoyalty:0,batchScheduler:false,batchSchedulerCategories:[],crossTraining:false,leanProcess:false,leanCategories:[],profitShare:false,profitShareBase:0,profitShareCategories:[],profitShareBonus:0,neighbourhoodMarket:false,neighbourhoodCategories:[],operationsPassiveUsed:false,communityPassiveUsed:false,financePassiveUsed:false,workOrderDiscount:0,limitedDropFourth:false};
+ state.dayPlayedCards=[];state.lastTokenGain=null;
 }
-function completeDailyDraft(id) {
-  if(state.phase!=="dailyDraft")return;
-  if(id){if(state.deck.includes(id))state.mastery[id]=Math.min(5,(state.mastery[id]||1)+1);else state.deck.push(id);}
-  state.drawPile=shuffle(state.deck.slice());state.discardPile=[];state.hand=[];drawCards(5);state.phase="game";render();
+function makeDailyCardOffer(){
+ const pool=CARDS.slice(),choices=[];
+ while(choices.length<2&&pool.length){const chosen=weightedCard(pool);choices.push(chosen.id);pool.splice(pool.findIndex(c=>c.id===chosen.id),1);}
+ state.dailyOffer=choices;
 }
-function drawCards(count) {
-  for (let i=0;i<count;i++) {
-    if (!state.drawPile.length && state.discardPile.length) {
-      state.drawPile = shuffle(state.discardPile);
-      state.discardPile = [];
-    }
-    if (!state.drawPile.length) break;
-    state.hand.push(state.drawPile.pop());
-  }
+function beginDay(){
+ state.energy=5+(state.passives.includes("steady-hours")?1:0);
+ state.playfield=[null,null,null,null];state.selectedCardId=null;state.processing=false;state.resolveIndex=-1;state.resolvedCount=0;state.lastPlayedCardCategory=null;
+ state.nextRevenue=0;state.dayCardCash=0;state.categoryPlays={};state.energyTaxUsed=false;state.statPressureUsed=false;state.extraDrawCount=0;
+ state.drawSwapPending=false;state.deckViewerOpen=false;state.dayCashBefore=state.cash;
+ resetDailyCardFlags();state.drawPile=shuffle(state.deck.slice());state.discardPile=[];state.hand=[];state.dailyOffer=[];
+ if(state.day===1){drawCards(5);state.phase="game";}
+ else{makeDailyCardOffer();state.phase="dailyDraft";}
+ render();
 }
-function currentCardCost(card) {
-  const pressure = getPressure();
-  const tax = (!state.energyTaxUsed && pressure.energyTax>0) ? Math.ceil(pressure.energyTax) : 0;
-  return card.cost + tax;
+function completeDailyDraft(id){
+ if(state.phase!=="dailyDraft")return;
+ if(id)state.deck.push(id);
+ state.drawPile=shuffle(state.deck.slice());state.discardPile=[];state.hand=[];drawCards(5);state.phase="game";render();
 }
-function orderedFieldCards() {
-  return state.playfield.filter(Boolean);
+function drawCards(count){
+ for(let i=0;i<count;i++){
+  if(state.hand.length+orderedFieldCards().length>=5||!state.drawPile.length)break;
+  state.hand.push(state.drawPile.pop());
+ }
 }
-function availableDrawCount() {
-  return state.drawPile.length + state.discardPile.length;
+function currentCardCost(card,slot){
+ const pressure=getPressure();let cost=card.cost;
+ if(card.category==="Product"&&state.resources.workOrders>0)cost--;
+ if(card.category==="Operations"&&state.passives.includes("operations-rhythm")&&!state.flags.operationsPassiveUsed)cost--;
+ if(state.dayPlayedCards.length===0&&state.passives.includes("first-mover"))cost--;
+ return Math.max(0,cost)+(!state.energyTaxUsed&&pressure.energyTax>0?Math.ceil(pressure.energyTax):0);
 }
-function energyAvailableForDraw(ids) {
-  let energy=state.energy;
-  let taxUsed=state.energyTaxUsed;
-  const tax=Math.ceil(getPressure().energyTax);
-  for(const id of ids){
-    const card=getCard(id);
-    if(!card)continue;
-    const cost=card.cost+(!taxUsed&&tax>0?tax:0);
-    if(energy<cost)return 0;
-    energy-=cost;
-    if(tax>0)taxUsed=true;
-  }
-  return Math.max(0,energy);
+function orderedFieldCards(){return state.playfield.filter(Boolean);}
+function activeCardCount(){return state.hand.length+orderedFieldCards().length;}
+function availableDrawCount(){return state.drawPile.length;}
+function energyAvailableForDraw(ids){return projectedEnergyRemaining(ids);}
+function queueCard(id,index){
+ const card=getCard(id);if(!card||!state.hand.includes(id)||state.phase!=="game"||state.processing||state.drawSwapPending)return false;
+ const slot=typeof index==="number"?clamp(index,0,3):state.playfield.findIndex(value=>!value);
+ if(slot<0)return false;const next=state.playfield.slice();if(next[slot])return false;next[slot]=id;
+ const ordered=next.filter(Boolean);
+ if(activeCardCount()>5||!plannedEnergyCost(ordered)||!plannedCashCost(ordered)){state.lastRivalMove="That sequence needs more energy or cash. Try changing the order.";render();return false;}
+ state.hand.splice(state.hand.indexOf(id),1);state.playfield=next;state.selectedCardId=null;
+ if(state.tutorialActive&&state.tutorialStep===0)state.tutorialStep=1;
+ else if(state.tutorialActive&&state.tutorialStep===1&&ordered.length>=2)state.tutorialStep=2;
+ render();return true;
 }
-function queueCard(id,index) {
-  const card=getCard(id);
-  if(!card||!state.hand.includes(id)||state.phase!=="game"||state.processing)return false;
-  const slot=typeof index==="number"?clamp(index,0,3):state.playfield.findIndex(value=>!value);
-  if(slot<0)return false;
-  const next=state.playfield.slice();
-  if(next[slot])return false;
-  next[slot]=id;
-  const ordered=next.filter(Boolean);
-  if(!plannedEnergyCost(ordered)||!plannedCashCost(ordered)){
-    state.lastRivalMove="That sequence needs more energy or cash. Try changing the order.";
-    render();
-    return false;
-  }
-  state.hand.splice(state.hand.indexOf(id),1);
-  state.playfield=next;
-  state.selectedCardId=null;
-  if(state.tutorialActive&&state.tutorialStep===0)state.tutorialStep=1;
-  render();
-  return true;
+function removeFieldCard(index){if(state.processing||state.phase!=="game")return;const id=state.playfield[index];if(!id)return;state.playfield[index]=null;state.hand.unshift(id);state.selectedCardId=null;render();}
+function reorderFieldCard(from,to){
+ if(state.processing||state.phase!=="game"||from===to||!state.playfield[from])return;
+ const next=state.playfield.slice(),id=next[from];if(next[to]){next[from]=next[to];next[to]=id;}else{next[from]=null;next[to]=id;}
+ const ordered=next.filter(Boolean);if(!plannedEnergyCost(ordered)||!plannedCashCost(ordered))return;state.playfield=next;render();
 }
-function removeFieldCard(index) {
-  if(state.processing||state.phase!=="game")return;
-  const id=state.playfield[index];
-  if(!id)return;
-  state.playfield[index]=null;
-  state.hand.unshift(id);
-  state.selectedCardId=null;
-  render();
+function drawExtraCard(){
+ if(state.phase!=="game"||state.processing||state.drawSwapPending||activeCardCount()!==5||!state.drawPile.length)return;
+ const cost=state.extraDrawCount+1;if(energyAvailableForDraw(orderedFieldCards())<cost)return;
+ state.drawSwapPending=true;state.selectedCardId=null;render();
 }
-function reorderFieldCard(from,to) {
-  if(state.processing||state.phase!=="game"||from===to||!state.playfield[from])return;
-  const next=state.playfield.slice();
-  const id=next[from];
-  if(next[to]){
-    next[from]=next[to];
-    next[to]=id;
-  } else {
-    next[from]=null;
-    next[to]=id;
-  }
-  const ordered=next.filter(Boolean);
-  if(!plannedEnergyCost(ordered)||!plannedCashCost(ordered))return;
-  state.playfield=next;
-  render();
+function replaceWithStockpileCard(id){
+ if(!state.drawSwapPending||state.processing||activeCardCount()!==5||!state.drawPile.length)return;
+ const index=state.hand.indexOf(id);if(index<0)return;const cost=state.extraDrawCount+1;
+ if(energyAvailableForDraw(orderedFieldCards())<cost)return;
+ const replacement=state.drawPile.pop();state.energy-=cost;state.extraDrawCount++;
+ state.discardPile.push(id);state.hand[index]=replacement;state.drawSwapPending=false;state.selectedCardId=null;render();
 }
-function drawExtraCard() {
-  if(state.phase!=="game"||state.processing||availableDrawCount()<1)return;
-  const cost=state.extraDrawCount+1;
-  const remaining=energyAvailableForDraw(orderedFieldCards());
-  if(remaining<cost)return;
-  state.energy-=cost;
-  state.extraDrawCount+=1;
-  drawCards(1);
-  if(state.tutorialActive&&state.tutorialStep===2)state.tutorialStep=3;
-  render();
+function addResource(key,amount){
+ if(state.resources[key]===undefined)return;const value=Math.max(0,Math.floor(amount||0));if(!value)return;
+ state.resources[key]+=value;state.lastTokenGain={key,amount:value};
+}
+function spendResource(key,amount){
+ const used=Math.min(state.resources[key]||0,Math.max(0,amount||0));state.resources[key]-=used;return used;
 }
 function applyCardEffect(effect,scale) {
   if(effect.cash){const v=Math.round(effect.cash*scale);state.cash+=v;state.dayCardCash+=v;}
