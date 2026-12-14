@@ -719,3 +719,6 @@ body:has(.deck-viewer-backdrop){overflow:hidden!important;}
  body:has(.game-layout) .resource-rail{padding:7px;}
  body:has(.game-layout) .hand-grid .hand-card{height:190px;max-height:190px;}
 }
+
+body:has(.game-layout) .tutorial-panel{max-height:none!important;overflow:hidden!important;}
+body:has(.game-layout) .tutorial-panel p{overflow:hidden;}
