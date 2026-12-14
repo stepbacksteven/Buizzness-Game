@@ -632,7 +632,7 @@ body:has(.tutorial-shield){overflow-x:hidden}
 
 /* Keep tutorial targets reachable while the spotlight moves the page. */
 .tutorial-focus{scroll-margin-top:105px;scroll-margin-bottom:90px;}
-.tutorial-shield{pointer-events:none;}
+.tutorial-shield{pointer-events:none!important;}
 @media(max-width:760px){
  .tutorial-focus{scroll-margin-top:145px;scroll-margin-bottom:105px;}
  .tutorial-panel{max-height:34vh;overflow-y:auto;}
