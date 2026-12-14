@@ -18,6 +18,9 @@ const state = {
   endless:false, isFinalBoss:false, gameOverReason:""
 };
 let wheelTimer = null;
+// Presentation-only queues. They never affect the game's draw or discard rules.
+let pendingVisualDeals = [];
+let lastVisualDiscardCount = 0;
 let selectedClassId = CLASSES[0].id;
 
 const money = (value) => "$" + Math.round(value).toLocaleString("en-CA");
@@ -149,141 +152,55 @@ function statMarkup(label,value,max=20) {
   return '<div class="stat-line"><span>'+escapeHtml(label)+'</span><div class="stat-track"><div class="stat-fill" style="width:'+clamp(value/max*100,0,100)+'%"></div></div><strong>'+value+'</strong></div>';
 }
 function renderMenu() {
-  screen.innerHTML = `
-    <div class="menu-screen">
-      <div class="menu-layout">
-        <section class="menu-copy">
-          <span class="menu-kicker"><i></i> A BUSINESS ROGUELIKE</span>
-          <h1>Good Company<span class="menu-title-period">.</span></h1>
-          <p class="menu-lead">Start with an idea. Build a deck of clever business moves. Outgrow a new rival every week.</p>
-          <div class="menu-actions">
-            <button class="primary-button menu-primary" data-action="start">
-              <span>Start a new run</span><span class="menu-button-arrow" aria-hidden="true">↗</span>
-            </button>
-          </div>
-          <div class="menu-meta" aria-label="Game features">
-            <span><strong>10</strong> weekly rivals</span>
-            <span><strong>5</strong> card categories</span>
-            <span><strong>40+</strong> business moves</span>
-          </div>
-          <div class="menu-footnote"><span class="menu-status-dot"></span> Every run starts fresh</div>
-        </section>
-        <div class="menu-scene" aria-hidden="true">
-          <div class="scene-sky"></div>
-          <div class="scene-halo"></div>
-          <div class="scene-grid"></div>
-          <div class="scene-orbit scene-orbit-one"></div>
-          <div class="scene-orbit scene-orbit-two"></div>
-          <div class="scene-skyline">
-            <div class="scene-building scene-building-a"><i></i></div>
-            <div class="scene-building scene-building-b"><i></i></div>
-            <div class="scene-building scene-building-c"><i></i></div>
-            <div class="scene-building scene-building-d"><i></i></div>
-          </div>
-          <div class="scene-workshop">
-            <div class="workshop-roof"></div>
-            <div class="workshop-sign">GOOD COMPANY</div>
-            <div class="workshop-window workshop-window-left"></div>
-            <div class="workshop-window workshop-window-right"></div>
-            <div class="workshop-door"></div>
-            <div class="workshop-awning"></div>
-            <div class="workshop-step"></div>
-          </div>
-          <div class="scene-foreground">
-            <div class="scene-road-line"></div>
-            <div class="scene-planter planter-left"></div>
-            <div class="scene-planter planter-right"></div>
-          </div>
-          <div class="scene-data-card scene-data-card-one"><span>DAILY SALES</span><strong>+$42</strong><i></i></div>
-          <div class="scene-data-card scene-data-card-two"><span>ENERGY</span><strong>5 / 5</strong><i></i></div>
-          <div class="scene-motes"><b></b><b></b><b></b><b></b><b></b><b></b></div>
-          <div class="scene-coordinates">MARKET DISTRICT · 001</div>
-        </div>
-      </div>
-    </div>`;
+ screen.innerHTML=`
+ <div class="menu-screen">
+  <div class="menu-parallax-root menu-world" aria-hidden="true">
+   <div class="menu-world-sky"></div><div class="menu-world-light"></div><div class="menu-world-clouds menu-depth-far"></div>
+   <div class="menu-world-district menu-depth-mid">
+    <div class="world-tower tower-one"><i></i></div><div class="world-tower tower-two"><i></i></div><div class="world-tower tower-three"><i></i></div><div class="world-tower tower-four"><i></i></div>
+    <div class="world-street-lamps"><i></i><i></i><i></i></div>
+   </div>
+   <div class="menu-world-workshop menu-depth-near"><div class="world-shop-roof"></div><div class="world-shop-sign">GOOD COMPANY</div><div class="world-shop-window"></div><div class="world-shop-door"></div><div class="world-shop-awning"></div><div class="world-shop-step"></div></div>
+   <div class="menu-world-foreground"><div class="world-foreground-crate crate-left"></div><div class="world-foreground-crate crate-right"></div><div class="world-ground-lights"></div></div>
+   <div class="world-beams"></div><div class="world-dust"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div class="menu-screen-vignette" aria-hidden="true"></div>
+  <div class="menu-title-zone"><div class="menu-logo-mark"><i></i><i></i><i></i></div><span class="menu-overline">A BUSINESS ROGUELIKE</span><h1>GOOD<br>COMPANY<span>.</span></h1><p>A little business. A lot of ambition.<br>Every run starts fresh.</p></div>
+  <nav class="menu-stack" aria-label="Main menu">
+   <button class="game-menu-item primary" data-action="start"><span class="menu-item-arrow">›</span><span>New Run</span><small>BUILD FROM ZERO</small></button>
+   <button class="game-menu-item" type="button" disabled aria-disabled="true" title="There is no saved-run system in this build."><span class="menu-item-arrow">›</span><span>Continue</span><small>NO SAVED RUN</small></button>
+   <button class="game-menu-item" type="button" disabled aria-disabled="true" title="The compendium is not available yet."><span class="menu-item-arrow">›</span><span>Compendium</span><small>UNAVAILABLE</small></button>
+   <button class="game-menu-item" type="button" disabled aria-disabled="true" title="Settings are not available yet."><span class="menu-item-arrow">›</span><span>Settings</span><small>UNAVAILABLE</small></button>
+  </nav>
+  <div class="menu-corner-meta"><span>GOOD COMPANY</span><i></i><span>BUILD 01</span></div><div class="menu-corner-note"><span class="corner-status-dot"></span>A FRESH MARKET AWAITS</div>
+  <div class="menu-screen-grain" aria-hidden="true"></div>
+ </div>`;
 }
 function renderClassSelect() {
-  const selected = CLASSES.find(c => c.id === selectedClassId) || CLASSES[0];
-  const initials = c => c.name.split(/\s+/).map(part => part[0]).slice(0,2).join("").toUpperCase();
-  const roster = CLASSES.map(c => {
-    const active = c.id === selected.id;
-    return `<button type="button" class="class-roster-option ${active ? "selected" : ""}" data-action="select-class" data-class="${c.id}" data-archetype="${c.id}" aria-pressed="${active}">
-      <span class="roster-emblem">${initials(c)}</span>
-      <span class="roster-copy"><strong>${escapeHtml(c.name)}</strong><small>${escapeHtml(c.subtitle)}</small></span>
-      <span class="roster-chevron" aria-hidden="true">›</span>
-      <span class="roster-mini-stats">
-        <span><small>REP</small><b>${c.stats.reputation}</b></span>
-        <span><small>QLT</small><b>${c.stats.quality}</b></span>
-        <span><small>RCH</small><b>${c.stats.reach}</b></span>
-        <span><small>EFF</small><b>${c.stats.efficiency}</b></span>
-        <span><small>CAP</small><b>${c.stats.capacity}</b></span>
-      </span>
-    </button>`;
-  }).join("");
-  const stats = selected.stats;
-  const preview = selected.starterPool.slice(0,3).map(id => renderStaticCard(id,"POOL SAMPLE")).join("");
-  const guide = Object.entries(CATEGORIES).map(([name,item]) =>
-    `<div class="category-guide-card"><span class="category-tag ${item.tone}">${name}</span><p>${escapeHtml(item.detail)}</p></div>`
-  ).join("");
-  screen.innerHTML = `
-    <div class="class-select-page">
-      <div class="class-select-heading">
-        <div><span class="eyebrow">CHOOSE YOUR STARTING ARCHETYPE</span><h2>Every business has an edge.</h2><p>Pick a starting strategy. Your class shapes your opening stats and card pool, but never limits your future deck.</p></div>
-        <span class="selection-counter"><i></i> ${String(CLASSES.indexOf(selected)+1).padStart(2,"0")} / 03 SELECTED</span>
-      </div>
-      <div class="class-select-layout">
-        <aside class="class-roster" aria-label="Available business archetypes">
-          <div class="class-roster-heading"><span>THE ROSTER</span><span>03 ARCHETYPES</span></div>
-          <div class="class-roster-list">${roster}</div>
-          <div class="class-roster-note"><span class="roster-note-mark">i</span><span>Choose any path. All card categories remain available during your run.</span></div>
-        </aside>
-        <section class="class-showcase" data-archetype="${selected.id}" aria-live="polite">
-          <div class="showcase-main">
-            <div class="class-portrait-stage" data-archetype="${selected.id}">
-              <div class="portrait-grid"></div><div class="portrait-ring portrait-ring-one"></div><div class="portrait-ring portrait-ring-two"></div>
-              <div class="class-portrait-mark">${initials(selected)}</div>
-              <span class="portrait-index">ARCHETYPE / 0${CLASSES.indexOf(selected)+1}</span>
-              <span class="portrait-caption">ESTABLISH YOUR EDGE</span>
-            </div>
-            <div class="class-feature-copy">
-              <span class="eyebrow">FEATURED ARCHETYPE</span>
-              <h2>${escapeHtml(selected.name)}</h2>
-              <div class="class-feature-subtitle">${escapeHtml(selected.subtitle)}</div>
-              <p>${escapeHtml(selected.description)}</p>
-              <div class="class-strengths class-strengths-feature">${escapeHtml(selected.strengths)}</div>
-              <p class="class-detail-feature">${escapeHtml(selected.classDetail)}</p>
-              <div class="class-feature-facts">
-                <span><small>DAILY OVERHEAD</small><strong>${money(selected.overhead)}</strong></span>
-                <span><small>OPENING POOL</small><strong>${selected.starterPool.length} cards</strong></span>
-                <span><small>STARTING CASH</small><strong>$0</strong></span>
-              </div>
-            </div>
-          </div>
-          <div class="class-stats-panel">
-            <div class="class-subhead"><span>STARTING PROFILE</span><small>BASE STATS</small></div>
-            <div class="class-feature-stats">
-              ${statMarkup("Reputation",stats.reputation,20)}
-              ${statMarkup("Quality",stats.quality,20)}
-              ${statMarkup("Reach",stats.reach,20)}
-              ${statMarkup("Efficiency",stats.efficiency,20)}
-              ${statMarkup("Capacity",stats.capacity,20)}
-            </div>
-          </div>
-          <div class="class-kit-panel">
-            <div class="class-subhead"><span>STARTER POOL PREVIEW</span><small>EXAMPLES, NOT A FIXED DRAW</small></div>
-            <div class="class-kit-preview">${preview}</div>
-          </div>
-          <div class="class-confirm-row">
-            <div><span class="confirm-label">YOUR BUSINESS STARTS HERE</span><strong>${escapeHtml(selected.name)}</strong></div>
-            <button class="primary-button class-confirm-button" data-action="begin-wheel">Choose class and spin <span aria-hidden="true">↗</span></button>
-          </div>
-        </section>
-      </div>
-      <div class="category-guide category-guide-refined">
-        <div class="guide-heading"><span class="eyebrow">THE FIVE CARD CATEGORIES</span><h3>Build your business from different angles.</h3></div>
-        <div class="category-guide-grid">${guide}</div>
-      </div>
-    </div>`;
+ const selected=CLASSES.find(c=>c.id===selectedClassId)||CLASSES[0],index=CLASSES.indexOf(selected);
+ const initials=c=>c.name.split(/\\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase();
+ const roster=CLASSES.map(c=>{const active=c.id===selected.id;return `<button type="button" class="class-portrait-tile ${active?"selected":""}" data-action="select-class" data-class="${c.id}" aria-pressed="${active}" title="${escapeHtml(c.name)}"><span class="class-tile-portrait" data-archetype="${c.id}"><i></i><b>${initials(c)}</b></span><span class="class-tile-name">${escapeHtml(c.name)}</span><span class="class-tile-role">${escapeHtml(c.subtitle)}</span></button>`;}).join("");
+ const statRows=[["Reputation",selected.stats.reputation],["Quality",selected.stats.quality],["Reach",selected.stats.reach],["Efficiency",selected.stats.efficiency],["Capacity",selected.stats.capacity]].map(([label,value])=>statMarkup(label,value,20)).join("");
+ const kit=selected.starterPool.slice(0,3).map(id=>{const card=getCard(id);if(!card)return "";const cat=CATEGORIES[card.category];return `<span class="class-kit-chip"><i class="${cat.tone}">${categorySymbols[card.category]}</i><span><b>${escapeHtml(card.name)}</b><small>${escapeHtml(card.category)}</small></span></span>`;}).join("");
+ screen.innerHTML=`
+ <div class="class-select-screen" data-archetype="${selected.id}">
+  <div class="class-parallax-root class-world" aria-hidden="true" data-archetype="${selected.id}">
+   <div class="class-world-sky"></div><div class="class-world-glow"></div><div class="class-world-horizon"></div><div class="class-world-buildings"><i></i><i></i><i></i><i></i><i></i></div><div class="class-world-feature"><i></i><b></b><span></span></div><div class="class-world-ground"></div><div class="class-world-atmosphere"></div>
+  </div><div class="class-screen-vignette" aria-hidden="true"></div>
+  <section class="class-info-panel" aria-live="polite">
+   <div class="class-panel-kicker"><span>STARTING ARCHETYPE</span><b>0${index+1} / 03</b></div>
+   <div class="class-title-lockup"><span class="class-title-mark">${initials(selected)}</span><div><h1>${escapeHtml(selected.name)}</h1><p>${escapeHtml(selected.subtitle)}</p></div></div>
+   <p class="class-flavour">${escapeHtml(selected.description)}</p>
+   <div class="class-edge-block"><span>STARTING EDGE</span><strong>${escapeHtml(selected.strengths)}</strong><small>${escapeHtml(selected.classDetail)}</small></div>
+   <div class="class-starting-resources"><div><small>STARTING CAPITAL</small><strong>$0</strong></div><div><small>DAILY ENERGY</small><strong>5</strong></div><div><small>DAILY OVERHEAD</small><strong>${money(selected.overhead)}</strong></div></div>
+   <div class="class-stat-block"><div class="class-data-heading"><span>STARTING PROFILE</span><small>BASE STATS</small></div><div class="class-stat-grid">${statRows}</div></div>
+   <div class="class-loadout-block"><div class="class-data-heading"><span>OPENING CARD POOL</span><small>${selected.starterPool.length} AVAILABLE</small></div><div class="class-kit-row">${kit}</div></div>
+  </section>
+  <div class="class-roster-dock"><div class="class-roster-label"><span>CHOOSE YOUR APPROACH</span><i></i><small>SELECT AN ARCHETYPE</small></div><div class="class-portrait-roster">${roster}</div></div>
+  <button class="class-back-button" data-action="back"><span>‹</span> Back</button>
+  <button class="class-embark-button" data-action="begin-wheel"><span>EMBARK</span><small>CHOOSE YOUR STARTER DRAW</small><b>↗</b></button>
+  <div class="class-bottom-caption">YOUR FIRST DAY STARTS AT ZERO</div>
+ </div>`;
 }
 function renderWheel() {
   const c=CLASSES.find(x=>x.id===selectedClassId),results=state.starterCards||[],spinning=state.wheelSpinning;
@@ -429,7 +346,7 @@ function completeDailyDraft(id){
 function drawCards(count){
  for(let i=0;i<count;i++){
   if(state.hand.length+orderedFieldCards().length>=5||!state.drawPile.length)break;
-  state.hand.push(state.drawPile.pop());
+  const drawnCard=state.drawPile.pop();state.hand.push(drawnCard);pendingVisualDeals.push(drawnCard);
  }
 }
 function currentCardCost(card,slot){
@@ -470,7 +387,7 @@ function replaceWithStockpileCard(id){
  if(!state.drawSwapPending||state.processing||activeCardCount()!==5||!state.drawPile.length)return;
  const index=state.hand.indexOf(id);if(index<0)return;const cost=state.extraDrawCount+1;
  if(energyAvailableForDraw(state.playfield)<cost)return;
- const replacement=state.drawPile.pop();state.energy-=cost;state.extraDrawCount++;
+ const replacement=state.drawPile.pop();pendingVisualDeals.push(replacement);state.energy-=cost;state.extraDrawCount++;
  state.discardPile.push(id);state.hand[index]=replacement;state.drawSwapPending=false;state.selectedCardId=null;render();
 }
 function addResource(key,amount){
@@ -825,6 +742,35 @@ function renderHandCard(id){
   return '<button type="button" class="business-card card-visual hand-card '+cardRarityClass(card)+' '+(selected?'selected':'')+(replacing?' replace-choice':'')+'" title="'+escapeHtml(fullTitle)+'" aria-label="'+escapeHtml(fullTitle)+'" draggable="'+(!replacing)+'" data-action="select-card" data-card="'+id+'" data-drag-kind="hand">'+
     renderCardFace(card,replacing?"CHOOSE TO REPLACE":"READY TO PLAY")+'</button>';
 }
+function applyHandFanLayout(){
+ const grid=screen.querySelector(".hand-grid");if(!grid)return;
+ const cards=Array.from(grid.querySelectorAll(".hand-card")),count=cards.length;
+ if(!count){pendingVisualDeals=[];return;}
+ const available=Math.max(280,grid.clientWidth||grid.getBoundingClientRect().width||600);
+ const cardWidth=count===1?Math.min(218,available*.62):Math.min(count<=3?190:174,Math.max(116,available/(count*.76)));
+ const step=count<=1?0:Math.min(cardWidth*(count<=3?.72:.68),(available-cardWidth*.82)/(count-1));
+ const pendingCounts=new Map();pendingVisualDeals.forEach(id=>pendingCounts.set(id,(pendingCounts.get(id)||0)+1));
+ cards.forEach((card,index)=>{
+  const offset=index-(count-1)/2;
+  card.style.setProperty("--fan-x",(offset*step).toFixed(1)+"px");
+  card.style.setProperty("--fan-y",(Math.pow(Math.abs(offset),2)*7.5).toFixed(1)+"px");
+  card.style.setProperty("--fan-rotate",(offset*5.25).toFixed(1)+"deg");
+  card.style.setProperty("--fan-scale",String(count===1?1.15:count<=3?1.06:1));
+  card.style.setProperty("--fan-z",String(100-Math.round(Math.abs(offset)*2)));
+  card.style.setProperty("--fan-width",cardWidth.toFixed(1)+"px");
+  const id=card.dataset.card,remaining=pendingCounts.get(id)||0;
+  if(remaining>0){card.classList.add("card-dealing");card.style.setProperty("--deal-delay",(index*76)+"ms");pendingCounts.set(id,remaining-1);}
+  else{card.classList.remove("card-dealing");card.style.removeProperty("--deal-delay");}
+ });
+ grid.style.setProperty("--fan-count",String(count));pendingVisualDeals=[];
+}
+function renderPileAnchors(){
+ const deals=pendingVisualDeals.length>0,discardArrived=state.discardPile.length>lastVisualDiscardCount;
+ lastVisualDiscardCount=state.discardPile.length;
+ return '<div class="pile-anchor-layer">'+
+  '<button class="pile-anchor draw-pile '+(deals?'pile-dealing':'')+'" data-action="view-deck" aria-label="View deck, '+state.drawPile.length+' cards in draw pile"><span class="pile-stack"><i></i><i></i><i></i></span><span class="pile-count">'+state.drawPile.length+'</span><span class="pile-name">DRAW</span></button>'+
+  '<button class="pile-anchor discard-pile '+(discardArrived?'pile-arrival':'')+'" data-action="view-deck" aria-label="View deck, '+state.discardPile.length+' cards discarded"><span class="pile-stack"><i></i><i></i><i></i></span><span class="pile-count">'+state.discardPile.length+'</span><span class="pile-name">DISCARD</span></button></div>';
+}
 function renderDeckCard(id){
   const card=getCard(id);if(!card)return "";
   const rarity=card.rarity||"common";
@@ -887,22 +833,32 @@ function renderDailyDraft(){
 function renderTutorial(){
  if(!state.tutorialActive)return "";
  const steps=[
-  {kicker:"FIRST DAY · 1 / 5",title:"Place your first card",body:"Drag a card from your hand into any numbered slot. If dragging does not work, click a card first, then click an empty slot."},
-  {kicker:"FIRST DAY · 2 / 5",title:"Build a sequence",body:"You can place a second card in another slot. Cards resolve from left to right, and some category pairs give bonuses."},
+  {kicker:"FIRST DAY · 1 / 5",title:"Place your first card",body:"Start with your hand. Select a card, then place it in any open numbered slot. You can also drag it onto the board."},
+  {kicker:"FIRST DAY · 2 / 5",title:"Build a sequence",body:"Choose a second card and place it in another slot. Your cards resolve from left to right, and some category pairs create bonuses."},
   {kicker:"FIRST DAY · 3 / 5",title:"Understand your resources",body:"The resource panel explains every counter. Leads help Product cards make sales. Loyalty builds repeat customers. Work Orders lower one Product card's energy cost. Stock adds sales. Reserve returns with a bonus. Protection blocks rival pressure."},
   {kicker:"FIRST DAY · 4 / 5",title:"Stockpile and rival",body:"When five cards are active, swap a hand card for one from the stockpile. View Deck shows your cards. Your rival acts daily, new card offers start on Day 2, and events begin on Day 4."},
   {kicker:"FIRST DAY · 5 / 5",title:"Close the day",body:"Your cards resolve from left to right. The economy settles and your rival takes its turn. After Day 7, company values are compared. Winning gives a permanent passive upgrade."}
  ];
- const step=steps[state.tutorialStep]||steps[4];
- const next=state.tutorialStep===1||state.tutorialStep===2||state.tutorialStep===3?'<button class="secondary-button" data-action="tutorial-next">Continue</button>':'';
- return '<div class="tutorial-shield"></div><div class="tutorial-panel"><div class="tutorial-copy"><span class="tutorial-kicker">'+step.kicker+'</span><h3>'+step.title+'</h3><p>'+step.body+'</p></div><div class="tutorial-actions">'+next+'</div></div>';
+ const step=steps[state.tutorialStep]||steps[4],next=state.tutorialStep===1||state.tutorialStep===2||state.tutorialStep===3?'<button class="secondary-button" data-action="tutorial-next">Continue</button>':'';
+ return '<div class="tutorial-shield" aria-hidden="true"></div><div class="tutorial-panel" data-tutorial-step="'+state.tutorialStep+'"><div class="tutorial-pointer-mark">›</div><div class="tutorial-copy"><span class="tutorial-kicker">'+step.kicker+'</span><h3>'+step.title+'</h3><p>'+step.body+'</p></div><div class="tutorial-actions">'+next+'</div></div>';
 }
 function applyTutorialSpotlight(){
+ screen.classList.remove("tutorial-spotlight-hand","tutorial-spotlight-board");
+ const oldFocus=screen.querySelector(".tutorial-focus");if(oldFocus)oldFocus.classList.remove("tutorial-focus");
  if(!state.tutorialActive)return;
- const targets=[".hand-panel",".playfield-panel",".resource-rail,.resource-reopen",".rival-card",".close-day-button"];
- const selector=targets[state.tutorialStep]||targets[4];
- const target=screen.querySelector(selector);
- if(target)target.classList.add("tutorial-focus");
+ const selector=state.tutorialStep===0?".hand-panel":state.tutorialStep===1?".playfield-panel":state.tutorialStep===2?".resource-rail,.resource-reopen":state.tutorialStep===3?".rival-card":".close-day-button";
+ const target=screen.querySelector(selector),panel=screen.querySelector(".tutorial-panel");if(!target)return;
+ target.classList.add("tutorial-focus");
+ if(state.tutorialStep===0||state.tutorialStep===1){
+  screen.classList.add(state.tutorialStep===0?"tutorial-spotlight-hand":"tutorial-spotlight-board");
+  if(panel){
+   const bounds=target.getBoundingClientRect(),viewportWidth=window.innerWidth||900,panelWidth=Math.min(430,Math.max(260,viewportWidth-32));
+   panel.style.width=panelWidth+"px";panel.style.position="fixed";panel.style.transform="none";
+   const panelHeight=panel.getBoundingClientRect().height||112;
+   panel.style.left=clamp(bounds.left+Math.min(22,bounds.width*.04),12,viewportWidth-panelWidth-12)+"px";
+   panel.style.top=Math.max(12,bounds.top-panelHeight-14)+"px";
+  }
+ }else if(panel){panel.style.position="";panel.style.left="";panel.style.top="";panel.style.width="";panel.style.transform="";}
 }
 function renderResourceBar(){
  const r=state.resources;
@@ -931,7 +887,8 @@ function renderGame(){
  '<div class="panel day-panel"><div class="day-heading"><div><span class="eyebrow">'+escapeHtml(state.classDef.name)+' · DAY '+state.day+'</span></div><div class="energy-wrap"><div class="energy-number">'+shownEnergy+' ENERGY LEFT'+(firstTax?' · FIRST CARD TAX +'+firstTax:'')+'</div><div class="energy-pips">'+pips+'</div></div></div>'+renderStats()+'</div>'+
  renderPlayfield()+eventBanner()+
  '<div class="panel hand-panel"><div class="hand-title"><h3>Your hand</h3><span>'+activeCardCount()+'/5 active · '+state.deck.length+' in deck</span>'+drawButton+'</div><div class="hand-grid">'+hand+'</div></div>'+
- '</section>'+renderSidebar()+'</div>'+renderDeckViewer();
+ '</section>'+renderSidebar()+'</div>'+renderPileAnchors()+renderDeckViewer();
+ applyHandFanLayout();
  applyTutorialSpotlight();
 }
 function renderDayResult() {
@@ -1008,6 +965,7 @@ function render() {
     if(!allowed.includes(action))return;
   }
   if(action==="start"){selectedClassId=CLASSES[0].id;state.phase="class";render();return;}
+ if(action==="back"){state.phase="menu";render();return;}
   if(action==="select-class"){selectedClassId=target.dataset.class;render();return;}
   if(action==="begin-wheel"){state.starterCards=[];state.wheelNoise=[];state.wheelSpinning=false;state.wheelRevealing=false;state.phase="wheel";render();return;}
   if(action==="spin-wheel"){state.wheelSpinning=true;state.wheelNoise=Array.from({length:3},()=>shuffle(CARDS).slice(0,7).map(card=>card.id));render();return;}
@@ -1049,8 +1007,8 @@ function render() {
 }
 screen.addEventListener("click",handleAction);
 screen.addEventListener("pointermove",event=>{
-  if(state.phase!=="menu" || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches))return;
-  const scene=screen.querySelector(".menu-scene");
+  if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const scene=screen.querySelector(".menu-parallax-root,.class-parallax-root");
   if(!scene)return;
   const rect=scene.getBoundingClientRect();
   const x=clamp((event.clientX-rect.left)/Math.max(1,rect.width)-.5,-.5,.5)*2;
@@ -1061,7 +1019,7 @@ screen.addEventListener("pointermove",event=>{
   scene.style.setProperty("--scene-y-soft",(-y*4).toFixed(1)+"px");
 });
 screen.addEventListener("pointerleave",()=>{
-  const scene=screen.querySelector(".menu-scene");
+  const scene=screen.querySelector(".menu-parallax-root,.class-parallax-root");
   if(!scene)return;
   scene.style.setProperty("--scene-x","0px");
   scene.style.setProperty("--scene-y","0px");
@@ -1092,5 +1050,6 @@ screen.addEventListener("drop",event=>{
   if(payload.startsWith("hand:"))queueCard(payload.slice(5),index);
   else if(payload.startsWith("field:"))reorderFieldCard(Number(payload.slice(6)),index);
 });
+window.addEventListener("resize",()=>{if(state.tutorialActive)applyTutorialSpotlight();applyHandFanLayout();});
 $("brand-home").addEventListener("click",event=>{event.preventDefault();if(state.phase==="menu"||state.tutorialActive)return;restartRun();});
 render();
