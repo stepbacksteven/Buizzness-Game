@@ -1195,3 +1195,15 @@ body:has(.menu-screen) .screen{padding:0;min-height:0;display:flex;align-items:s
   *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}
   .menu-scene .scene-grid,.menu-scene .scene-skyline,.menu-scene .scene-workshop,.menu-scene .scene-data-card,.menu-scene .scene-orbit{transform:none!important;translate:none!important;}
 }
+
+/* Compact all-class stat readout, sourced directly from the existing class data. */
+.roster-mini-stats{grid-column:2/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding-top:6px;border-top:1px solid rgba(97,119,99,.14);}
+.roster-mini-stats>span{display:grid;gap:3px;text-align:center;}
+.roster-mini-stats small{color:#99a093;font:800 6px/1 "Courier New",monospace;letter-spacing:.4px;}
+.roster-mini-stats b{color:#5d7561;font:900 9px/1 "Courier New",monospace;}
+.class-roster-option.selected .roster-mini-stats b{color:#3f6a4b;}
+@media(max-width:760px){
+  .roster-mini-stats{grid-column:1/-1;gap:2px;padding-top:5px;}
+  .roster-mini-stats small{font-size:5.5px;}
+  .roster-mini-stats b{font-size:8px;}
+}
