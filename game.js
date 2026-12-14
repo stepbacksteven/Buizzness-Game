@@ -222,7 +222,7 @@ function renderClassSelect() {
     <div class="class-select-page">
       <div class="class-select-heading">
         <div><span class="eyebrow">CHOOSE YOUR STARTING ARCHETYPE</span><h2>Every business has an edge.</h2><p>Pick a starting strategy. Your class shapes your opening stats and card pool, but never limits your future deck.</p></div>
-        <span class="selection-counter"><i></i> 01 / 03 SELECTED</span>
+        <span class="selection-counter"><i></i> ${String(CLASSES.indexOf(selected)+1).padStart(2,"0")} / 03 SELECTED</span>
       </div>
       <div class="class-select-layout">
         <aside class="class-roster" aria-label="Available business archetypes">
