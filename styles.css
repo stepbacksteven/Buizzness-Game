@@ -1207,3 +1207,12 @@ body:has(.menu-screen) .screen{padding:0;min-height:0;display:flex;align-items:s
   .roster-mini-stats small{font-size:5.5px;}
   .roster-mini-stats b{font-size:8px;}
 }
+
+/* Keep the card illustration details above the art window's surface fill. */
+.card-visual .card-art:before,.card-visual .card-art:after{z-index:0;}
+.card-visual .card-art>small{z-index:2;}
+.card-visual .art-stamp{z-index:1;}
+/* Preserve readable effect copy within the fixed hand-card footprint. */
+.hand-card .card-art{height:39px;flex-basis:39px;}
+.hand-card .card-description{-webkit-line-clamp:2;}
+body:has(.game-layout) .hand-card .card-art{height:39px;flex-basis:39px;}
