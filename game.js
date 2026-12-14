@@ -211,6 +211,13 @@ function renderClassSelect() {
       <span class="roster-emblem">${initials(c)}</span>
       <span class="roster-copy"><strong>${escapeHtml(c.name)}</strong><small>${escapeHtml(c.subtitle)}</small></span>
       <span class="roster-chevron" aria-hidden="true">›</span>
+      <span class="roster-mini-stats">
+        <span><small>REP</small><b>${c.stats.reputation}</b></span>
+        <span><small>QLT</small><b>${c.stats.quality}</b></span>
+        <span><small>RCH</small><b>${c.stats.reach}</b></span>
+        <span><small>EFF</small><b>${c.stats.efficiency}</b></span>
+        <span><small>CAP</small><b>${c.stats.capacity}</b></span>
+      </span>
     </button>`;
   }).join("");
   const stats = selected.stats;
