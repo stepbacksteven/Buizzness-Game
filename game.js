@@ -758,7 +758,7 @@ function renderDailyDraft(){
 function renderTutorial(){
  if(!state.tutorialActive)return "";
  const steps=[
-  {kicker:"FIRST DAY · 1 / 5",title:"Place your first card",body:"Choose one card from your hand and place it in any of the four numbered slots."},
+  {kicker:"FIRST DAY · 1 / 5",title:"Place your first card",body:"Drag a card from your hand into any numbered slot. If dragging does not work, click a card first, then click an empty slot."},
   {kicker:"FIRST DAY · 2 / 5",title:"Build a sequence",body:"You can place a second card in another slot. Cards resolve from left to right, and some category pairs give bonuses."},
   {kicker:"FIRST DAY · 3 / 5",title:"Understand your resources",body:"The resource panel explains every counter. Leads help Product cards make sales. Loyalty builds repeat customers. Work Orders lower one Product card's energy cost. Stock adds sales. Reserve returns with a bonus. Protection blocks rival pressure."},
   {kicker:"FIRST DAY · 4 / 5",title:"Stockpile and rival",body:"When five cards are active, swap a hand card for one from the stockpile. View Deck shows your cards. Your rival acts daily, new card offers start on Day 2, and events begin on Day 4."},
@@ -941,7 +941,14 @@ screen.addEventListener("dragstart",event=>{
   event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",payload);card.classList.add("dragging");
 });
 screen.addEventListener("dragend",event=>{const card=event.target.closest(".business-card,.field-slot");if(card)card.classList.remove("dragging");});
-screen.addEventListener("dragover",event=>{if(state.tutorialActive&&state.tutorialStep>1)return;if(event.target.closest(".field-slot")&&state.phase==="game"&&!state.processing)event.preventDefault();});
+screen.addEventListener("dragover",event=>{
+  if(state.tutorialActive&&state.tutorialStep>1)return;
+  const slot=event.target.closest(".field-slot");
+  if(slot&&state.phase==="game"&&!state.processing){
+    event.preventDefault();
+    if(event.dataTransfer)event.dataTransfer.dropEffect="move";
+  }
+});
 screen.addEventListener("drop",event=>{
   if(state.tutorialActive&&state.tutorialStep>1)return;
   const slot=event.target.closest(".field-slot");
