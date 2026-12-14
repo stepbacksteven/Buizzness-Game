@@ -772,26 +772,10 @@ function renderTutorial(){
 }
 function applyTutorialSpotlight(){
  if(!state.tutorialActive)return;
- const targets=[".hand-panel",".playfield-panel",".resource-panel",".rival-card",".close-day-button"];
+ const targets=[".hand-panel",".playfield-panel",".resource-rail,.resource-reopen",".rival-card",".close-day-button"];
  const selector=targets[state.tutorialStep]||targets[4];
  const target=screen.querySelector(selector);
- if(!target)return;
- target.classList.add("tutorial-focus");
- const rect=target.getBoundingClientRect();
- const top=Math.max(0,window.scrollY+rect.top-(window.innerHeight-rect.height)/2);
- window.scrollTo({top,behavior:"auto"});
- const shield=screen.querySelector(".tutorial-shield");
- if(shield&&!shield.dataset.scrollReady){
-  shield.dataset.scrollReady="true";
-  shield.addEventListener("wheel",event=>window.scrollBy({top:event.deltaY,behavior:"auto"}),{passive:true});
-  let touchY=0;
-  shield.addEventListener("touchstart",event=>{touchY=event.touches[0].clientY;},{passive:true});
-  shield.addEventListener("touchmove",event=>{
-   const nextY=event.touches[0].clientY;
-   window.scrollBy({top:touchY-nextY,behavior:"auto"});
-   touchY=nextY;
-  },{passive:true});
- }
+ if(target)target.classList.add("tutorial-focus");
 }
 function renderResourceBar(){
  const r=state.resources;
