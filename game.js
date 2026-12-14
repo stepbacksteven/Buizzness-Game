@@ -149,39 +149,136 @@ function statMarkup(label,value,max=20) {
   return '<div class="stat-line"><span>'+escapeHtml(label)+'</span><div class="stat-track"><div class="stat-fill" style="width:'+clamp(value/max*100,0,100)+'%"></div></div><strong>'+value+'</strong></div>';
 }
 function renderMenu() {
-  screen.innerHTML =
-    '<div class="menu-layout">'+
-      '<div class="menu-copy">'+
-        '<span class="pill">A BUSINESS ROGUELIKE</span>'+
-        '<h1>Build a little.<br><span>Grow a lot.</span></h1>'+
-        '<p>Start with an idea, build a deck of clever business moves, and outgrow a new rival every week. One run. Ten rivals. One very big boardroom.</p>'+
-        '<div class="button-row"><button class="primary-button" data-action="start">Start a new run</button></div>'+
-        '<div class="menu-meta"><span>10 weekly rivals</span><span>5 card categories</span><span>40+ business moves</span><span>No saved progress</span></div>'+
-      '</div>'+
-      '<div class="menu-art" aria-hidden="true">'+
-        '<div class="shop-window"><div class="shop-roof"></div><div class="shop-sign">GOOD COMPANY</div><div class="shop-glass"><div class="shop-plant"></div><div class="shop-counter"></div><div class="shop-plant"></div></div></div>'+
-        '<div class="float-card float-one"><strong>+$42</strong>today\'s sales</div>'+
-        '<div class="float-card float-two"><strong>5 / 5</strong>daily energy</div>'+
-        '<div class="float-card float-three"><strong>Week 01</strong>fresh start</div>'+
-      '</div>'+
-    '</div>';
+  screen.innerHTML = `
+    <div class="menu-screen">
+      <div class="menu-layout">
+        <section class="menu-copy">
+          <span class="menu-kicker"><i></i> A BUSINESS ROGUELIKE</span>
+          <h1>Good Company<span class="menu-title-period">.</span></h1>
+          <p class="menu-lead">Start with an idea. Build a deck of clever business moves. Outgrow a new rival every week.</p>
+          <div class="menu-actions">
+            <button class="primary-button menu-primary" data-action="start">
+              <span>Start a new run</span><span class="menu-button-arrow" aria-hidden="true">↗</span>
+            </button>
+          </div>
+          <div class="menu-meta" aria-label="Game features">
+            <span><strong>10</strong> weekly rivals</span>
+            <span><strong>5</strong> card categories</span>
+            <span><strong>40+</strong> business moves</span>
+          </div>
+          <div class="menu-footnote"><span class="menu-status-dot"></span> Every run starts fresh</div>
+        </section>
+        <div class="menu-scene" aria-hidden="true">
+          <div class="scene-sky"></div>
+          <div class="scene-halo"></div>
+          <div class="scene-grid"></div>
+          <div class="scene-orbit scene-orbit-one"></div>
+          <div class="scene-orbit scene-orbit-two"></div>
+          <div class="scene-skyline">
+            <div class="scene-building scene-building-a"><i></i></div>
+            <div class="scene-building scene-building-b"><i></i></div>
+            <div class="scene-building scene-building-c"><i></i></div>
+            <div class="scene-building scene-building-d"><i></i></div>
+          </div>
+          <div class="scene-workshop">
+            <div class="workshop-roof"></div>
+            <div class="workshop-sign">GOOD COMPANY</div>
+            <div class="workshop-window workshop-window-left"></div>
+            <div class="workshop-window workshop-window-right"></div>
+            <div class="workshop-door"></div>
+            <div class="workshop-awning"></div>
+            <div class="workshop-step"></div>
+          </div>
+          <div class="scene-foreground">
+            <div class="scene-road-line"></div>
+            <div class="scene-planter planter-left"></div>
+            <div class="scene-planter planter-right"></div>
+          </div>
+          <div class="scene-data-card scene-data-card-one"><span>DAILY SALES</span><strong>+$42</strong><i></i></div>
+          <div class="scene-data-card scene-data-card-two"><span>ENERGY</span><strong>5 / 5</strong><i></i></div>
+          <div class="scene-motes"><b></b><b></b><b></b><b></b><b></b><b></b></div>
+          <div class="scene-coordinates">MARKET DISTRICT · 001</div>
+        </div>
+      </div>
+    </div>`;
 }
 function renderClassSelect() {
-  const cards=CLASSES.map(c=>{
-    const s=c.stats;
-    return '<button class="class-card '+(c.id===selectedClassId?'selected':'')+'" data-action="select-class" data-class="'+c.id+'">'+
-      '<div class="class-illustration" style="background:'+(c.id==="corner-starter"?"#e4eddf":c.id==="maker-studio"?"#ece5f0":"#f5e5d8")+'"><span style="color:'+(c.id==="corner-starter"?"#68866d":c.id==="maker-studio"?"#88759c":"#bc8169")+'">'+(c.id==="corner-starter"?"CS":c.id==="maker-studio"?"MS":"GA")+'</span></div>'+
-      '<span class="eyebrow">'+escapeHtml(c.subtitle)+'</span><h3>'+escapeHtml(c.name)+'</h3>'+
-      '<p>'+escapeHtml(c.description)+'</p><div class="class-strengths">'+escapeHtml(c.strengths)+'</div>'+
-      '<p class="class-detail">'+escapeHtml(c.classDetail)+'</p>'+
-      '<div class="stat-bars">'+statMarkup("Reputation",s.reputation,20)+statMarkup("Quality",s.quality,20)+statMarkup("Reach",s.reach,20)+statMarkup("Efficiency",s.efficiency,20)+statMarkup("Capacity",s.capacity,20)+'</div>'+
-      '<div class="small muted" style="margin-top:13px">Daily overhead: '+money(c.overhead)+'</div></button>';
+  const selected = CLASSES.find(c => c.id === selectedClassId) || CLASSES[0];
+  const initials = c => c.name.split(/\s+/).map(part => part[0]).slice(0,2).join("").toUpperCase();
+  const roster = CLASSES.map(c => {
+    const active = c.id === selected.id;
+    return `<button type="button" class="class-roster-option ${active ? "selected" : ""}" data-action="select-class" data-class="${c.id}" data-archetype="${c.id}" aria-pressed="${active}">
+      <span class="roster-emblem">${initials(c)}</span>
+      <span class="roster-copy"><strong>${escapeHtml(c.name)}</strong><small>${escapeHtml(c.subtitle)}</small></span>
+      <span class="roster-chevron" aria-hidden="true">›</span>
+    </button>`;
   }).join("");
-  const guide=Object.entries(CATEGORIES).map(([name,item])=>'<div class="category-guide-card"><span class="category-tag '+item.tone+'">'+name+'</span><p>'+escapeHtml(item.detail)+'</p></div>').join("");
-  screen.innerHTML='<div class="section-head"><span class="eyebrow">Choose your starting class</span><h2>Every business starts differently.</h2><p>Your class changes your starting stats and opening card pool. It does not lock you out of any card later.</p></div>'+
-    '<div class="class-grid">'+cards+'</div><div class="category-guide"><div class="guide-heading"><span class="eyebrow">The five card categories</span><h3>Build your business from different angles.</h3></div><div class="category-guide-grid">'+guide+'</div></div>'+
-    '<div class="class-footer"><div><span class="eyebrow">Your starting cash</span><div style="font-size:25px;font-weight:900;margin-top:4px">$0</div><div class="small muted">The first day is yours to build.</div></div><button class="primary-button" data-action="begin-wheel">Choose class and spin</button></div>';
-}function renderWheel() {
+  const stats = selected.stats;
+  const preview = selected.starterPool.slice(0,3).map(id => renderStaticCard(id,"POOL SAMPLE")).join("");
+  const guide = Object.entries(CATEGORIES).map(([name,item]) =>
+    `<div class="category-guide-card"><span class="category-tag ${item.tone}">${name}</span><p>${escapeHtml(item.detail)}</p></div>`
+  ).join("");
+  screen.innerHTML = `
+    <div class="class-select-page">
+      <div class="class-select-heading">
+        <div><span class="eyebrow">CHOOSE YOUR STARTING ARCHETYPE</span><h2>Every business has an edge.</h2><p>Pick a starting strategy. Your class shapes your opening stats and card pool, but never limits your future deck.</p></div>
+        <span class="selection-counter"><i></i> 01 / 03 SELECTED</span>
+      </div>
+      <div class="class-select-layout">
+        <aside class="class-roster" aria-label="Available business archetypes">
+          <div class="class-roster-heading"><span>THE ROSTER</span><span>03 ARCHETYPES</span></div>
+          <div class="class-roster-list">${roster}</div>
+          <div class="class-roster-note"><span class="roster-note-mark">i</span><span>Choose any path. All card categories remain available during your run.</span></div>
+        </aside>
+        <section class="class-showcase" data-archetype="${selected.id}" aria-live="polite">
+          <div class="showcase-main">
+            <div class="class-portrait-stage" data-archetype="${selected.id}">
+              <div class="portrait-grid"></div><div class="portrait-ring portrait-ring-one"></div><div class="portrait-ring portrait-ring-two"></div>
+              <div class="class-portrait-mark">${initials(selected)}</div>
+              <span class="portrait-index">ARCHETYPE / 0${CLASSES.indexOf(selected)+1}</span>
+              <span class="portrait-caption">ESTABLISH YOUR EDGE</span>
+            </div>
+            <div class="class-feature-copy">
+              <span class="eyebrow">FEATURED ARCHETYPE</span>
+              <h2>${escapeHtml(selected.name)}</h2>
+              <div class="class-feature-subtitle">${escapeHtml(selected.subtitle)}</div>
+              <p>${escapeHtml(selected.description)}</p>
+              <div class="class-strengths class-strengths-feature">${escapeHtml(selected.strengths)}</div>
+              <p class="class-detail-feature">${escapeHtml(selected.classDetail)}</p>
+              <div class="class-feature-facts">
+                <span><small>DAILY OVERHEAD</small><strong>${money(selected.overhead)}</strong></span>
+                <span><small>OPENING POOL</small><strong>${selected.starterPool.length} cards</strong></span>
+                <span><small>STARTING CASH</small><strong>$0</strong></span>
+              </div>
+            </div>
+          </div>
+          <div class="class-stats-panel">
+            <div class="class-subhead"><span>STARTING PROFILE</span><small>BASE STATS</small></div>
+            <div class="class-feature-stats">
+              ${statMarkup("Reputation",stats.reputation,20)}
+              ${statMarkup("Quality",stats.quality,20)}
+              ${statMarkup("Reach",stats.reach,20)}
+              ${statMarkup("Efficiency",stats.efficiency,20)}
+              ${statMarkup("Capacity",stats.capacity,20)}
+            </div>
+          </div>
+          <div class="class-kit-panel">
+            <div class="class-subhead"><span>STARTER POOL PREVIEW</span><small>EXAMPLES, NOT A FIXED DRAW</small></div>
+            <div class="class-kit-preview">${preview}</div>
+          </div>
+          <div class="class-confirm-row">
+            <div><span class="confirm-label">YOUR BUSINESS STARTS HERE</span><strong>${escapeHtml(selected.name)}</strong></div>
+            <button class="primary-button class-confirm-button" data-action="begin-wheel">Choose class and spin <span aria-hidden="true">↗</span></button>
+          </div>
+        </section>
+      </div>
+      <div class="category-guide category-guide-refined">
+        <div class="guide-heading"><span class="eyebrow">THE FIVE CARD CATEGORIES</span><h3>Build your business from different angles.</h3></div>
+        <div class="category-guide-grid">${guide}</div>
+      </div>
+    </div>`;
+}
+function renderWheel() {
   const c=CLASSES.find(x=>x.id===selectedClassId),results=state.starterCards||[],spinning=state.wheelSpinning;
   const reels=Array.from({length:3},(_,i)=>{
     const id=results[i];
@@ -201,12 +298,32 @@ function renderClassSelect() {
     (ready?'<button class="primary-button" data-action="take-starters" '+(state.wheelRevealing?'disabled':'')+'>Keep these cards</button>':'<button class="primary-button" data-action="'+(spinning?'stop-wheel':'spin-wheel')+'">'+(spinning?'Stop the reels':'Start the reels')+'</button>')+
     '</div></div><div class="wheel-copy center"><span class="pill">'+(ready?"YOUR OPENING CARDS ARE READY":"THE CLASS STARTER POOL")+'</span></div>';
 }
-function renderStaticCard(id) {
+function renderCardFace(card, statusLabel) {
+  const category = CATEGORIES[card.category];
+  const categoryClass = card.category.toLowerCase();
+  const rarity = card.rarity || "common";
+  const detail = cardImpactText(card) + " " + (card.description || "");
+  const fullTitle = card.name + ". Cost: " + card.cost + " energy. " + detail;
+  return `<div class="card-top">
+      <span class="card-cost" aria-label="${card.cost} energy" title="${card.cost} energy">${card.cost}</span>
+      <span class="category-tag ${category.tone}">${escapeHtml(card.category)}</span>
+    </div>
+    <div class="card-art art-${categoryClass}" data-card-art="${card.id}" aria-hidden="true">
+      <span>${categorySymbols[card.category]}</span><small>${escapeHtml(card.category.toUpperCase())}</small><i class="art-stamp"></i>
+    </div>
+    <div class="card-title-banner"><h4>${escapeHtml(card.name)}</h4></div>
+    <div class="card-type-strip"><span>${escapeHtml(card.category)}</span><span class="card-rarity-label" data-rarity="${rarity}">${rarityLabel(rarity)}</span></div>
+    <div class="card-effect-box" title="${escapeHtml(fullTitle)}">
+      <span class="effect-caption">EFFECT</span>
+      <p class="card-impact">${escapeHtml(cardImpactText(card))}</p>
+      <p class="card-description">${escapeHtml(card.description || "")}</p>
+    </div>
+    <div class="card-bottom"><span class="card-play-hint">${escapeHtml(statusLabel || "READY")}</span><span class="card-rarity-pips" data-rarity="${rarity}" aria-hidden="true"><i></i><i></i><i></i></span></div>`;
+}
+function renderStaticCard(id,statusLabel) {
   const card = getCard(id);
   if (!card) return "";
-  const category = CATEGORIES[card.category];
-  return '<div class="business-card '+cardRarityClass(card)+'"><div class="card-top"><span class="category-tag '+category.tone+'">'+card.category+'</span><span class="card-cost">'+card.cost+'</span></div>'+
-    '<div class="card-symbol">'+categorySymbols[card.category]+'</div><h4>'+escapeHtml(card.name)+'</h4><p class="card-description">'+escapeHtml(card.description)+'</p><div class="card-bottom"><span class="card-level">STARTER CARD</span><span class="card-play-hint">READY</span></div></div>';
+  return '<article class="business-card card-visual starter-preview-card '+cardRarityClass(card)+'" title="'+escapeHtml(card.name+". "+cardImpactText(card)+" "+(card.description||""))+'">'+renderCardFace(card,statusLabel||"STARTER CARD")+'</article>';
 }
 function startRun() {
   const c = CLASSES.find(x=>x.id===selectedClassId);
@@ -696,15 +813,18 @@ function renderStats() {
   '<div class="stat-chip"><span>Capacity</span><strong>'+displayStat(state.stats.capacity)+'</strong></div></div>';
 }
 function renderHandCard(id){
- const card=getCard(id),category=CATEGORIES[card.category],selected=state.selectedCardId===id,replacing=state.drawSwapPending;
- return '<button class="business-card hand-card '+cardRarityClass(card)+' '+(selected?'selected':'')+(replacing?' replace-choice':'')+'" draggable="'+(!replacing)+'" data-action="select-card" data-card="'+id+'" data-drag-kind="hand">'+
-  '<div class="card-top"><span class="category-tag '+category.tone+'">'+card.category+'</span><span class="card-cost">'+card.cost+'</span></div>'+
-  '<div class="card-art art-'+card.category.toLowerCase()+'"><span>'+categorySymbols[card.category]+'</span><small>'+card.category.toUpperCase()+'</small></div><h4>'+escapeHtml(card.name)+'</h4><p class="card-impact">'+escapeHtml(cardImpactText(card))+'</p><p class="card-description">'+escapeHtml(card.description||"")+'</p>'+
-  '<div class="card-bottom"><span class="card-play-hint">'+(replacing?"CHOOSE TO REPLACE":"READY TO PLAY")+'</span></div></button>';
+  const card=getCard(id),selected=state.selectedCardId===id,replacing=state.drawSwapPending;
+  const fullTitle=card.name+". "+cardImpactText(card)+" "+(card.description||"");
+  return '<button type="button" class="business-card card-visual hand-card '+cardRarityClass(card)+' '+(selected?'selected':'')+(replacing?' replace-choice':'')+'" title="'+escapeHtml(fullTitle)+'" aria-label="'+escapeHtml(fullTitle)+'" draggable="'+(!replacing)+'" data-action="select-card" data-card="'+id+'" data-drag-kind="hand">'+
+    renderCardFace(card,replacing?"CHOOSE TO REPLACE":"READY TO PLAY")+'</button>';
 }
 function renderDeckCard(id){
- const card=getCard(id);if(!card)return "";const category=CATEGORIES[card.category];
- return '<div class="deck-list-card '+cardRarityClass(card)+'"><div class="deck-card-top"><span class="category-tag '+category.tone+'">'+categorySymbols[card.category]+' '+category+'</span><small>'+card.cost+' energy</small></div><strong>'+escapeHtml(card.name)+'</strong><p>'+escapeHtml(card.summary||"")+'</p><div class="deck-card-description">'+escapeHtml(card.description||"")+'</div></div>';
+  const card=getCard(id);if(!card)return "";
+  const rarity=card.rarity||"common";
+  return '<div class="deck-list-card '+cardRarityClass(card)+'">'+
+    '<div class="deck-list-main"><span class="deck-card-cost">'+card.cost+'</span><div class="deck-card-art art-'+card.category.toLowerCase()+'"><span>'+categorySymbols[card.category]+'</span></div>'+
+    '<div class="deck-list-info"><strong>'+escapeHtml(card.name)+'</strong><small>'+escapeHtml(card.category)+' · '+escapeHtml(rarityLabel(rarity))+'</small></div></div>'+
+    '<p class="deck-card-summary">'+escapeHtml(card.summary||cardImpactText(card))+'</p><div class="deck-card-description">'+escapeHtml(card.description||"")+'</div></div>';
 }
 function renderDeckViewer(){
   if(!state.deckViewerOpen)return "";
@@ -750,12 +870,12 @@ function renderPlayfield(){
  '<button class="primary-button close-day-button" data-action="end-day" '+(!canClose?'disabled':'')+'>'+(state.phase==="resolving"?"Resolving...":"Close the day")+'</button></div></div>';
 }
 function renderDailyDraft(){
- const offers=state.dailyOffer.map(id=>{const card=getCard(id),cat=CATEGORIES[card.category];
-  return '<button class="business-card daily-offer-card '+cardRarityClass(card)+'" data-action="choose-daily-card" data-card="'+id+'"><div class="card-top"><span class="category-tag '+cat.tone+'">'+card.category+'</span><span class="card-cost">'+card.cost+'</span></div>'+
-  '<div class="card-art art-'+card.category.toLowerCase()+'"><span>'+categorySymbols[card.category]+'</span><small>'+card.category.toUpperCase()+'</small></div><h4>'+escapeHtml(card.name)+'</h4><p class="card-impact">'+escapeHtml(cardImpactText(card))+'</p><p class="card-description">'+escapeHtml(card.description||"")+'</p>'+
-  '<div class="card-bottom"><span class="card-play-hint">ADD TO DECK</span></div></button>';
- }).join("");
- return renderTopline()+'<div class="daily-draft-wrap"><div class="section-head"><span class="eyebrow">DAILY CARD PICK · DAY '+state.day+'</span><h2>Choose one card.</h2></div><div class="daily-offer-grid">'+offers+'</div><div class="daily-skip"><button class="soft-button" data-action="skip-daily-card">Skip</button></div></div>';
+  const offers=state.dailyOffer.map(id=>{
+    const card=getCard(id);
+    const fullTitle=card.name+". "+cardImpactText(card)+" "+(card.description||"");
+    return '<button type="button" class="business-card card-visual daily-offer-card '+cardRarityClass(card)+'" data-action="choose-daily-card" data-card="'+id+'" title="'+escapeHtml(fullTitle)+'" aria-label="'+escapeHtml(fullTitle)+'">'+renderCardFace(card,"ADD TO DECK")+'</button>';
+  }).join("");
+  return renderTopline()+'<div class="daily-draft-wrap"><div class="section-head"><span class="eyebrow">DAILY CARD PICK · DAY '+state.day+'</span><h2>Choose one card.</h2></div><div class="daily-offer-grid">'+offers+'</div><div class="daily-skip"><button class="soft-button" data-action="skip-daily-card">Skip</button></div></div>';
 }
 function renderTutorial(){
  if(!state.tutorialActive)return "";
@@ -921,6 +1041,26 @@ function render() {
   render();
 }
 screen.addEventListener("click",handleAction);
+screen.addEventListener("pointermove",event=>{
+  if(state.phase!=="menu" || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches))return;
+  const scene=screen.querySelector(".menu-scene");
+  if(!scene)return;
+  const rect=scene.getBoundingClientRect();
+  const x=clamp((event.clientX-rect.left)/Math.max(1,rect.width)-.5,-.5,.5)*2;
+  const y=clamp((event.clientY-rect.top)/Math.max(1,rect.height)-.5,-.5,.5)*2;
+  scene.style.setProperty("--scene-x",(-x*11).toFixed(1)+"px");
+  scene.style.setProperty("--scene-y",(-y*8).toFixed(1)+"px");
+  scene.style.setProperty("--scene-x-soft",(-x*5).toFixed(1)+"px");
+  scene.style.setProperty("--scene-y-soft",(-y*4).toFixed(1)+"px");
+});
+screen.addEventListener("pointerleave",()=>{
+  const scene=screen.querySelector(".menu-scene");
+  if(!scene)return;
+  scene.style.setProperty("--scene-x","0px");
+  scene.style.setProperty("--scene-y","0px");
+  scene.style.setProperty("--scene-x-soft","0px");
+  scene.style.setProperty("--scene-y-soft","0px");
+});
 screen.addEventListener("dragstart",event=>{
   if(state.tutorialActive&&state.tutorialStep>1)return;
   const card=event.target.closest('[data-drag-kind="hand"],[data-drag-kind="field"]');
