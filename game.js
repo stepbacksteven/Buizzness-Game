@@ -1274,6 +1274,9 @@ function render() {
   if(action==="menu"){state.phase="menu";render();return;}
 }function restartRun() {
   if (wheelTimer) clearTimeout(wheelTimer);
+  if (resolutionCameraResetTimer) clearTimeout(resolutionCameraResetTimer);
+  resolutionCameraResetTimer=null;resolutionCameraTarget=null;
+  screen.classList.remove("resolution-camera-active","resolution-camera-card","resolution-camera-stat");
   state.phase="menu";
   state.week=1;state.day=1;state.classId=null;state.classDef=null;state.stats=null;state.cash=0;
   state.deck=[];state.hand=[];state.passives=[];state.weekPassive=null;state.playCounts={};state.starterCards=[];state.resources={leads:0,loyalty:0,workOrders:0,stock:0,reserve:0};state.resourcesOpen=true;state.flags={};state.dayPlayedCards=[];
