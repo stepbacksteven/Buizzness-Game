@@ -1417,8 +1417,6 @@ function moveCardPointerDrag(event){
   if(session.destination!=="board"||session.previewIndex!==index){
    session.destination="board";session.previewIndex=index;applyHandFanLayout();previewBoardCardOrder(index,session);
   }
-  const rect=board.getBoundingClientRect();
-  board.style.setProperty("--drop-x",(((index+.5)/(session.boardCenters.length+1))*rect.width).toFixed(1)+"px");
  }else if(hand){
   const index=cardDragIndexFromCenters(event.clientX,session.handCenters);
   hand.classList.add("hand-drop-active");screen.querySelector(".playfield-slots")?.classList.remove("board-drag-active");
