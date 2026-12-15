@@ -27,7 +27,7 @@ let selectedClassId = CLASSES[0].id;
 let resolutionCameraTarget = null;
 let resolutionCameraResetTimer = null;
 let cardDragSession = null;
-let suppressCardClickUntil = 0;
+let suppressCardClickTarget = null;
 
 const money = (value) => "$" + Math.round(value).toLocaleString("en-CA");
 const signedMoney = (value) => (value >= 0 ? "+" : "-") + money(Math.abs(value));
@@ -919,7 +919,7 @@ function increasedResolutionStats(before){
  const after=resolutionStatSnapshot();
  return Object.keys(before).map(key=>({key,from:before[key],to:after[key],delta:after[key]-before[key]})).filter(item=>item.delta>0);
 }
-function formatResolutionStat(key,value){return key==="cash"?money(value):displayStat(value);}
+function formatResolutionStat(key,value){return key==="cash"?money(value):String(displayStat(value));}
 function prepareResolutionCounters(changes){
  changes.forEach(change=>{
   const node=screen.querySelector('.stat-chip[data-stat="'+change.key+'"] [data-stat-value]');
@@ -1264,7 +1264,8 @@ function render() {
 }function handleAction(event) {
   const target=event.target.closest("[data-action]");if(!target)return;
   const action=target.dataset.action;
-  if(action==="select-card"&&performance.now()<suppressCardClickUntil)return;
+  const draggableTarget=target.closest('[data-drag-kind]');
+  if(suppressCardClickTarget&&draggableTarget===suppressCardClickTarget){suppressCardClickTarget=null;return;}
   if(state.tutorialActive){
     const allowed=state.tutorialStep<=1?["select-card","field-slot","field-board","remove-field-card","tutorial-next"]:
       state.tutorialStep===4?["end-day"]:["tutorial-next"];
@@ -1432,7 +1433,7 @@ function finishCardPointerDrag(event,cancelled=false){
  const session=cardDragSession;if(!session||event.pointerId!==session.pointerId)return;
  if(!session.active){cardDragSession=null;return;}
  if(!cancelled)moveCardPointerDrag(event);
- cardDragSession=null;suppressCardClickUntil=performance.now()+450;
+ cardDragSession=null;suppressCardClickTarget=session.source;
  clearCardDragVisuals(session);
  if(cancelled){render();return;}
  if(session.destination==="board"){
