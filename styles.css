@@ -2033,3 +2033,17 @@ body:has(.run-end-screen) .screen{position:relative;width:100%;height:100%;min-h
  .final-modifier-panel{padding:8px 10px;}
  .run-end-footer{margin-top:4px;}
 }
+
+/* Game-only phases own the full viewport. Hide the site chrome so their
+   layouts calculate against the actual available screen height. */
+body:has(.wheel-screen) .topbar,body:has(.wheel-screen) .footer-note,
+body:has(.passive-reward-screen) .topbar,body:has(.passive-reward-screen) .footer-note,
+body:has(.run-end-screen) .topbar,body:has(.run-end-screen) .footer-note,
+body:has(.result-screen) .topbar,body:has(.result-screen) .footer-note,
+body:has(.daily-draft-wrap) .topbar,body:has(.daily-draft-wrap) .footer-note{display:none!important;}
+body:has(.wheel-screen) .app-shell,body:has(.passive-reward-screen) .app-shell,
+body:has(.run-end-screen) .app-shell{display:flex;flex-direction:column;}
+body:has(.wheel-screen) .screen,body:has(.passive-reward-screen) .screen,
+body:has(.run-end-screen) .screen{flex:1;min-height:0;height:100%;max-height:100%;overflow:hidden;}
+body:has(.daily-draft-wrap) .screen{min-height:100vh;min-height:100dvh;overflow-x:hidden;overflow-y:auto;}
+body:has(.result-screen) .screen{min-height:100vh;min-height:100dvh;overflow:visible;}
