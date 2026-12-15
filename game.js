@@ -1091,34 +1091,10 @@ function applyTutorialSpotlight(){
  const panel=screen.querySelector(".tutorial-panel");
  if(state.tutorialStep===0||state.tutorialStep===1){
   const targets=[screen.querySelector(".hand-panel"),screen.querySelector(".playfield-panel")].filter(Boolean);
-  if(!targets.length)return;
   targets.forEach(target=>target.classList.add("tutorial-focus"));
   screen.classList.add(state.tutorialStep===0?"tutorial-spotlight-hand":"tutorial-spotlight-board");
-  if(panel){
-   const rects=targets.map(target=>target.getBoundingClientRect());
-   const bounds={
-    left:Math.min(...rects.map(rect=>rect.left)),
-    right:Math.max(...rects.map(rect=>rect.right)),
-    top:Math.min(...rects.map(rect=>rect.top)),
-    bottom:Math.max(...rects.map(rect=>rect.bottom))
-   };
-   const viewWidth=window.innerWidth||900,viewHeight=window.innerHeight||700;
-   const panelWidth=Math.min(430,viewWidth-32);
-   panel.style.width=panelWidth+"px";
-   panel.style.position="fixed";
-   panel.style.transform="none";
-   const panelHeight=panel.getBoundingClientRect().height||112;
-   if(viewWidth-bounds.right>panelWidth+24){
-    panel.dataset.placement="right";
-    panel.style.left=(bounds.right+14)+"px";
-    panel.style.top=clamp(bounds.top+10,58,viewHeight-panelHeight-14)+"px";
-   }else{
-    panel.dataset.placement="above";
-    panel.style.left=clamp(bounds.left+Math.min(22,bounds.width*.04),12,viewWidth-panelWidth-12)+"px";
-    panel.style.top=clamp(bounds.top-panelHeight-14,58,viewHeight-panelHeight-14)+"px";
-   }
-  }
- }else if(panel){
+ }
+ if(panel){
   panel.style.position="";
   panel.style.left="";
   panel.style.top="";
