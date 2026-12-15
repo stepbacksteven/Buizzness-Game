@@ -1063,7 +1063,7 @@ function render() {
   }
   if(action==="start"){selectedClassId=CLASSES[0].id;state.phase="class";render();return;}
  if(action==="back"){state.phase="menu";render();return;}
-   if(action==="wheel-back"){state.phase="class";render();return;}
+   if(action==="wheel-back"){if(wheelTimer)clearTimeout(wheelTimer);wheelTimer=null;state.wheelSpinning=false;state.wheelRevealing=false;state.phase="class";render();return;}
   if(action==="select-class"){selectedClassId=target.dataset.class;render();return;}
   if(action==="begin-wheel"){state.starterCards=[];state.wheelNoise=[];state.wheelSpinning=false;state.wheelRevealing=false;state.phase="wheel";render();return;}
   if(action==="spin-wheel"){state.wheelSpinning=true;state.wheelNoise=Array.from({length:3},()=>shuffle(CARDS).slice(0,7).map(card=>card.id));render();return;}
