@@ -1362,7 +1362,7 @@ function previewBoardCardOrder(targetIndex,session){
   card.style.setProperty("--board-z",String(10+visualIndex));
  });
  const rect=stage.getBoundingClientRect();
- stage.style.setProperty("--drop-x",(((targetIndex+.5)/count)*rect.width).toFixed(1)+"px");
+ stage.style.setProperty("--drop-x",(rect.width/2+(targetIndex-(count-1)/2)*step).toFixed(1)+"px");
 }
 function previewHandCardOrder(targetIndex,session){
  const grid=screen.querySelector(".hand-grid");if(!grid)return;
