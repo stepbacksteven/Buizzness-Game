@@ -951,6 +951,7 @@ function renderGame(){
  '<div class="panel hand-panel"><div class="hand-title"><h3>Your hand</h3><span>'+activeCardCount()+'/5 active · '+state.deck.length+' in deck</span>'+drawButton+'</div><div class="hand-grid">'+hand+'</div></div>'+
  '</section>'+renderSidebar()+'</div>'+renderDeckViewer();
  applyHandFanLayout();
+ applyBoardFormation();
  applyTutorialSpotlight();
 }
 function renderDayResult() {
