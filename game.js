@@ -26,6 +26,8 @@ let lastVisualDiscardCount = 0;
 let selectedClassId = CLASSES[0].id;
 let resolutionCameraTarget = null;
 let resolutionCameraResetTimer = null;
+let cardDragSession = null;
+let suppressCardClickUntil = 0;
 
 const money = (value) => "$" + Math.round(value).toLocaleString("en-CA");
 const signedMoney = (value) => (value >= 0 ? "+" : "-") + money(Math.abs(value));
@@ -658,13 +660,15 @@ async function resolveQueue() {
   const before=resolutionStatSnapshot();
   resolveCard(id,i);
   state.resolvedCount=i+1;render();
-  const increasedStat=increasedResolutionStat(before);
-  if(increasedStat){
-   focusResolutionTarget('.stat-chip[data-stat="'+increasedStat+'"]',"stat",1.34);
-   await wait(680);
-  }else{
-   await wait(320);
-  }
+  const increasedStats=increasedResolutionStats(before);
+  if(increasedStats.length){
+   const focusStat=increasedStats.find(item=>item.key!=="cash")||increasedStats[0];
+   prepareResolutionCounters(increasedStats);
+   focusResolutionTarget('.stat-chip[data-stat="'+focusStat.key+'"]',"stat",1.34);
+   await wait(390);
+   await animateResolutionCounters(increasedStats,980);
+   await wait(180);
+  }else await wait(320);
  }
  focusResolutionTarget(null,null,1);await wait(660);
  state.playfield=[null,null,null,null];state.resolveIndex=-1;state.processing=false;
@@ -806,17 +810,17 @@ function renderTopline() {
 }
 function renderStats() {
  return '<div class="stats-row">'+
-  '<div class="stat-chip" data-stat="cash"><span>Cash</span><strong>'+money(state.cash)+'</strong></div>'+
-  '<div class="stat-chip" data-stat="reputation"><span>Reputation</span><strong>'+displayStat(state.stats.reputation)+'</strong></div>'+
-  '<div class="stat-chip" data-stat="quality"><span>Quality</span><strong>'+displayStat(state.stats.quality)+'</strong></div>'+
-  '<div class="stat-chip" data-stat="reach"><span>Reach</span><strong>'+displayStat(state.stats.reach)+'</strong></div>'+
-  '<div class="stat-chip" data-stat="efficiency"><span>Efficiency</span><strong>'+displayStat(state.stats.efficiency)+'</strong></div>'+
-  '<div class="stat-chip" data-stat="capacity"><span>Capacity</span><strong>'+displayStat(state.stats.capacity)+'</strong></div></div>';
+  '<div class="stat-chip" data-stat="cash"><span>Cash</span><strong data-stat-value="cash">'+money(state.cash)+'</strong></div>'+
+  '<div class="stat-chip" data-stat="reputation"><span>Reputation</span><strong data-stat-value="reputation">'+displayStat(state.stats.reputation)+'</strong></div>'+
+  '<div class="stat-chip" data-stat="quality"><span>Quality</span><strong data-stat-value="quality">'+displayStat(state.stats.quality)+'</strong></div>'+
+  '<div class="stat-chip" data-stat="reach"><span>Reach</span><strong data-stat-value="reach">'+displayStat(state.stats.reach)+'</strong></div>'+
+  '<div class="stat-chip" data-stat="efficiency"><span>Efficiency</span><strong data-stat-value="efficiency">'+displayStat(state.stats.efficiency)+'</strong></div>'+
+  '<div class="stat-chip" data-stat="capacity"><span>Capacity</span><strong data-stat-value="capacity">'+displayStat(state.stats.capacity)+'</strong></div></div>';
 }
 function renderHandCard(id,index){
   const card=getCard(id),selected=state.selectedCardId===id,replacing=state.drawSwapPending;
   const fullTitle=card.name+". "+cardImpactText(card)+" "+(card.description||"");
-  return '<button type="button" class="business-card card-visual hand-card '+cardRarityClass(card)+' '+(selected?'selected':'')+(replacing?' replace-choice':'')+'" title="'+escapeHtml(fullTitle)+'" aria-label="'+escapeHtml(fullTitle)+'" draggable="'+(!replacing)+'" data-action="select-card" data-card="'+id+'" data-hand-index="'+index+'" data-drag-kind="hand">'+
+  return '<button type="button" class="business-card card-visual hand-card '+cardRarityClass(card)+' '+(selected?'selected':'')+(replacing?' replace-choice':'')+'" title="'+escapeHtml(fullTitle)+'" aria-label="'+escapeHtml(fullTitle)+'" draggable="false" data-action="select-card" data-card="'+id+'" data-hand-index="'+index+'" data-drag-kind="hand">'+
     renderCardFace(card,replacing?"CHOOSE TO REPLACE":"READY TO PLAY")+'</button>';
 }
 function captureCardLayout(selector,idAttribute,variables){
@@ -911,10 +915,38 @@ function applyBoardFormation(previousLayout){
 function resolutionStatSnapshot(){
  return {cash:state.cash,reputation:state.stats.reputation,quality:state.stats.quality,reach:state.stats.reach,efficiency:state.stats.efficiency,capacity:state.stats.capacity};
 }
-function increasedResolutionStat(before){
- const increased=statKeys.map(key=>({key,delta:state.stats[key]-before[key]})).filter(item=>item.delta>0);
- if(increased.length)return increased.sort((a,b)=>b.delta-a.delta)[0].key;
- return state.cash>before.cash?"cash":null;
+function increasedResolutionStats(before){
+ const after=resolutionStatSnapshot();
+ return Object.keys(before).map(key=>({key,from:before[key],to:after[key],delta:after[key]-before[key]})).filter(item=>item.delta>0);
+}
+function formatResolutionStat(key,value){return key==="cash"?money(value):displayStat(value);}
+function prepareResolutionCounters(changes){
+ changes.forEach(change=>{
+  const node=screen.querySelector('.stat-chip[data-stat="'+change.key+'"] [data-stat-value]');
+  if(!node)return;
+  node.textContent=formatResolutionStat(change.key,change.from);
+  node.closest(".stat-chip").classList.add("stat-counting");
+ });
+}
+let statCounterRun=0;
+function animateResolutionCounters(changes,duration=980){
+ const targets=changes.map(change=>({change,node:screen.querySelector('.stat-chip[data-stat="'+change.key+'"] [data-stat-value]')})).filter(item=>item.node);
+ if(!targets.length)return Promise.resolve();
+ const run=++statCounterRun;
+ return new Promise(resolve=>{
+  const start=performance.now();
+  function frame(now){
+   if(run!==statCounterRun){resolve();return;}
+   const progress=Math.min(1,(now-start)/duration),eased=1-Math.pow(1-progress,4);
+   targets.forEach(({change,node})=>node.textContent=formatResolutionStat(change.key,change.from+(change.to-change.from)*eased));
+   if(progress<1)requestAnimationFrame(frame);
+   else{
+    targets.forEach(({change,node})=>{node.textContent=formatResolutionStat(change.key,change.to);node.closest(".stat-chip").classList.remove("stat-counting");});
+    resolve();
+   }
+  }
+  requestAnimationFrame(frame);
+ });
 }
 function applyResolutionCamera(animate=false){
  const main=screen.querySelector(".game-main"),layout=screen.querySelector(".game-layout");
@@ -1019,18 +1051,16 @@ function renderPlayfield(){
   const card=getCard(id);if(!card)return "";
   let status="";
   if(state.phase==="resolving"){if(index===state.resolveIndex)status="resolving";else if(index<state.resolvedCount)status="resolved";else status="waiting";}
-  return '<div class="field-slot occupied field-card-visual '+cardRarityClass(card)+' '+status+'" data-action="field-slot" data-slot="'+index+'" data-card-id="'+id+'" data-drag-kind="field" data-field-index="'+index+'" draggable="'+(!state.processing)+'" data-board-order="'+order+'">'+
+  return '<div class="field-slot occupied field-card-visual '+cardRarityClass(card)+' '+status+'" data-action="field-slot" data-slot="'+index+'" data-card-id="'+id+'" data-drag-kind="field" data-field-index="'+index+'" draggable="false" data-board-order="'+order+'">'+
    '<span class="slot-number">0'+(index+1)+'</span>'+
    renderCardFace(card,status==="resolving"?"RESOLVING":status==="resolved"?"DONE":"QUEUED")+
   '</div>';
  }).join("");
- const emptySlots=Array.from({length:4},(_,i)=>state.playfield[i]? "" :
-  '<button type="button" class="field-slot field-drop-zone '+(state.selectedCardId?'slot-ready':'')+'" data-action="field-slot" data-slot="'+i+'" aria-label="Place card in slot '+(i+1)+'"><span class="slot-number">0'+(i+1)+'</span><span class="drop-zone-mark">+</span></button>'
- ).join("");
+ const emptySlots="";
  const planned=occupied.reduce((sum,item)=>sum+getCard(item.id).cost,0);
  const canClose=state.phase==="game"&&!state.processing&&(!state.tutorialActive||state.tutorialStep===4);
  return '<div class="panel playfield-panel"><div class="playfield-heading"><div><span class="eyebrow">YOUR DAILY PLAN</span><h3>Playing field</h3></div><div class="planned-energy"><strong>'+planned+'</strong><span>energy committed</span></div></div>'+
-  '<div class="playfield-slots '+(count?"has-played-cards":"empty-playfield")+'" data-card-count="'+count+'" data-action="field-board"><div class="board-empty-hint">'+(count?"":"SELECT A CARD TO BEGIN")+'</div>'+emptySlots+cards+'</div>'+
+  '<div class="playfield-slots '+(count?"has-played-cards":"empty-playfield")+'" data-card-count="'+count+'" data-action="field-board"><div class="board-empty-hint">'+(count?"":"SELECT A CARD TO BEGIN")+'</div>'+cards+'</div>'+
   '<div class="playfield-footer"><span>'+(state.phase==="resolving"?"Resolving moves":count+"/4 cards placed")+'</span>'+
   '<button class="primary-button close-day-button" data-action="end-day" '+(!canClose?'disabled':'')+'>'+(state.phase==="resolving"?"Resolving...":"Close the day")+'</button></div></div>';
 }
@@ -1234,6 +1264,7 @@ function render() {
 }function handleAction(event) {
   const target=event.target.closest("[data-action]");if(!target)return;
   const action=target.dataset.action;
+  if(action==="select-card"&&performance.now()<suppressCardClickUntil)return;
   if(state.tutorialActive){
     const allowed=state.tutorialStep<=1?["select-card","field-slot","field-board","remove-field-card","tutorial-next"]:
       state.tutorialStep===4?["end-day"]:["tutorial-next"];
@@ -1303,55 +1334,130 @@ screen.addEventListener("pointerleave",()=>{
   scene.style.setProperty(scene.classList.contains("class-parallax-root")?"--class-x":"--parallax-x","0px");
   scene.style.setProperty(scene.classList.contains("class-parallax-root")?"--class-y":"--parallax-y","0px");
 });
-screen.addEventListener("dragstart",event=>{
- if(state.tutorialActive&&state.tutorialStep>1)return;
- const card=event.target.closest('[data-drag-kind="hand"],[data-drag-kind="field"]');
- if(!card||state.processing||state.phase!=="game"||state.drawSwapPending)return;
- const payload=card.dataset.dragKind==="hand"?"hand:"+card.dataset.handIndex:"field:"+card.dataset.fieldIndex;
- event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",payload);card.classList.add("dragging");
-});
-screen.addEventListener("dragend",event=>{
- const card=event.target.closest(".business-card,.field-slot");if(card)card.classList.remove("dragging");
- screen.querySelector(".playfield-slots")?.classList.remove("board-drag-active");
+function cardDragIndexFromCenters(clientX,centers){
+ let index=0;for(const center of centers){if(clientX<center)return index;index++;}return index;
+}
+function cardDragCenters(selector,excludedIndex=-1,indexAttr){
+ return Array.from(screen.querySelectorAll(selector))
+  .filter(card=>excludedIndex<0||Number(card.dataset[indexAttr])!==excludedIndex)
+  .sort((a,b)=>Number(a.dataset[indexAttr])-Number(b.dataset[indexAttr]))
+  .map(card=>{const rect=card.getBoundingClientRect();return rect.left+rect.width/2;});
+}
+function previewBoardCardOrder(targetIndex,session){
+ const stage=screen.querySelector(".playfield-slots");if(!stage)return;
+ const cards=Array.from(stage.querySelectorAll(".field-card-visual"))
+  .filter(card=>session.type!=="field"||Number(card.dataset.fieldIndex)!==session.fromIndex)
+  .sort((a,b)=>Number(a.dataset.boardOrder)-Number(b.dataset.boardOrder));
+ const count=cards.length+1,available=Math.max(280,stage.clientWidth||stage.getBoundingClientRect().width||680);
+ const cardWidth=Math.min(190,Math.max(104,(available-24)/(count+(count-1)*.04)));
+ const step=count<=1?0:Math.min(cardWidth*.9,(available-cardWidth-18)/(count-1));
+ const cardHeight=Math.min(222,Math.max(148,(stage.clientHeight||230)-22));
+ cards.forEach((card,index)=>{
+  const visualIndex=index<targetIndex?index:index+1,offset=visualIndex-(count-1)/2;
+  card.style.setProperty("--board-x",(offset*step).toFixed(1)+"px");
+  card.style.setProperty("--board-y",(Math.abs(offset)*8).toFixed(1)+"px");
+  card.style.setProperty("--board-rotate",(offset*2.1).toFixed(1)+"deg");
+  card.style.setProperty("--board-width",cardWidth.toFixed(1)+"px");
+  card.style.setProperty("--board-height",cardHeight.toFixed(1)+"px");
+  card.style.setProperty("--board-z",String(10+visualIndex));
+ });
+ const rect=stage.getBoundingClientRect();
+ stage.style.setProperty("--drop-x",(((targetIndex+.5)/count)*rect.width).toFixed(1)+"px");
+}
+function previewHandCardOrder(targetIndex,session){
+ const grid=screen.querySelector(".hand-grid");if(!grid)return;
+ const cards=Array.from(grid.querySelectorAll(".hand-card"))
+  .filter(card=>session.type!=="hand"||Number(card.dataset.handIndex)!==session.fromIndex)
+  .sort((a,b)=>Number(a.dataset.handIndex)-Number(b.dataset.handIndex));
+ const count=cards.length+1,available=Math.max(280,grid.clientWidth||grid.getBoundingClientRect().width||600);
+ const cardWidth=count===1?Math.min(218,available*.62):Math.min(count<=3?190:174,Math.max(116,available/(count*.76)));
+ const step=count<=1?0:Math.min(cardWidth*(count<=3?.72:.68),(available-cardWidth*.82)/(count-1));
+ cards.forEach((card,index)=>{
+  const visualIndex=index<targetIndex?index:index+1,offset=visualIndex-(count-1)/2;
+  card.style.setProperty("--fan-x",(offset*step).toFixed(1)+"px");
+  card.style.setProperty("--fan-y",(Math.pow(Math.abs(offset),2)*7.5).toFixed(1)+"px");
+  card.style.setProperty("--fan-rotate",(offset*5.25).toFixed(1)+"deg");
+  card.style.setProperty("--fan-scale",String(count===1?1.15:count<=3?1.06:1));
+  card.style.setProperty("--fan-width",cardWidth.toFixed(1)+"px");
+  card.style.setProperty("--fan-z",String(100-Math.round(Math.abs(offset)*2)));
+ });
+}
+function resetCardDragPreview(){
+ const board=screen.querySelector(".playfield-slots");
+ board?.classList.remove("board-drag-active");board?.style.removeProperty("--drop-x");
  screen.querySelector(".hand-panel")?.classList.remove("hand-drop-active");
-});
-screen.addEventListener("dragover",event=>{
- if(state.tutorialActive&&state.tutorialStep>1)return;
- const board=event.target.closest(".playfield-slots"),hand=event.target.closest(".hand-panel");
- if(state.phase!=="game"||state.processing)return;
- if(board){event.preventDefault();board.classList.add("board-drag-active");}
- if(hand){event.preventDefault();hand.classList.add("hand-drop-active");}
- if(event.dataTransfer)event.dataTransfer.dropEffect="move";
-});
-screen.addEventListener("dragleave",event=>{
- const board=event.target.closest(".playfield-slots"),hand=event.target.closest(".hand-panel");
- if(board&&(!event.relatedTarget||!board.contains(event.relatedTarget)))board.classList.remove("board-drag-active");
- if(hand&&(!event.relatedTarget||!hand.contains(event.relatedTarget)))hand.classList.remove("hand-drop-active");
-});
-screen.addEventListener("drop",event=>{
- if(state.tutorialActive&&state.tutorialStep>1)return;
- if(state.phase!=="game"||state.processing)return;
- const payload=event.dataTransfer.getData("text/plain");
- const board=event.target.closest(".playfield-slots"),hand=event.target.closest(".hand-panel");
+ applyHandFanLayout();applyBoardFormation();
+}
+function clearCardDragVisuals(session){
+ if(session?.ghost)session.ghost.remove();
+ session?.source?.classList.remove("card-pointer-source");
+ resetCardDragPreview();
+}
+function beginCardPointerDrag(session,event){
+ session.active=true;
+ const rect=session.source.getBoundingClientRect(),ghost=session.source.cloneNode(true);
+ ghost.removeAttribute("data-action");ghost.removeAttribute("data-drag-kind");
+ ghost.classList.remove("selected","dragging","card-pointer-source");
+ ghost.classList.add("card-pointer-ghost");ghost.setAttribute("aria-hidden","true");
+ Object.assign(ghost.style,{position:"fixed",left:rect.left+"px",top:rect.top+"px",width:rect.width+"px",height:rect.height+"px",margin:"0",pointerEvents:"none",zIndex:"99999",transition:"none",transform:"translate3d(0,0,0) scale(1.035)"});
+ document.body.appendChild(ghost);session.ghost=ghost;session.source.classList.add("card-pointer-source");
+ try{session.source.setPointerCapture(event.pointerId);}catch(error){}
+}
+function moveCardPointerDrag(event){
+ const session=cardDragSession;if(!session||event.pointerId!==session.pointerId)return;
+ const dx=event.clientX-session.startX,dy=event.clientY-session.startY;
+ if(!session.active){if(Math.hypot(dx,dy)<7)return;beginCardPointerDrag(session,event);}
+ event.preventDefault();session.ghost.style.transform="translate3d("+dx+"px,"+dy+"px,0) scale(1.035)";
+ const under=document.elementFromPoint(event.clientX,event.clientY);
+ const board=under?.closest(".playfield-slots"),hand=under?.closest(".hand-panel");
  if(board){
-  event.preventDefault();board.classList.remove("board-drag-active");
-  if(payload.startsWith("hand:"))queueCard(state.hand[Number(payload.slice(5))],boardInsertionIndex(event.clientX));
-  else if(payload.startsWith("field:")){
-   const from=Number(payload.slice(6));
-   reorderFieldCard(from,boardInsertionIndex(event.clientX,from));
+  const index=cardDragIndexFromCenters(event.clientX,session.boardCenters);
+  board.classList.add("board-drag-active");screen.querySelector(".hand-panel")?.classList.remove("hand-drop-active");
+  if(session.destination!=="board"||session.previewIndex!==index){
+   session.destination="board";session.previewIndex=index;applyHandFanLayout();previewBoardCardOrder(index,session);
   }
-  return;
- }
- if(hand){
-  event.preventDefault();hand.classList.remove("hand-drop-active");
-  if(payload.startsWith("field:")){
-   returnFieldCardToHand(Number(payload.slice(6)),handInsertionIndex(event.clientX));
-  }else if(payload.startsWith("hand:")){
-   const from=Number(payload.slice(5));
-   reorderHandCard(from,handInsertionIndex(event.clientX,from));
+  const rect=board.getBoundingClientRect();
+  board.style.setProperty("--drop-x",(((index+.5)/(session.boardCenters.length+1))*rect.width).toFixed(1)+"px");
+ }else if(hand){
+  const index=cardDragIndexFromCenters(event.clientX,session.handCenters);
+  hand.classList.add("hand-drop-active");screen.querySelector(".playfield-slots")?.classList.remove("board-drag-active");
+  if(session.destination!=="hand"||session.previewIndex!==index){
+   session.destination="hand";session.previewIndex=index;applyBoardFormation();previewHandCardOrder(index,session);
   }
+ }else if(session.destination){
+  session.destination=null;session.previewIndex=-1;resetCardDragPreview();
  }
+}
+function finishCardPointerDrag(event,cancelled=false){
+ const session=cardDragSession;if(!session||event.pointerId!==session.pointerId)return;
+ if(!session.active){cardDragSession=null;return;}
+ if(!cancelled)moveCardPointerDrag(event);
+ cardDragSession=null;suppressCardClickUntil=performance.now()+450;
+ clearCardDragVisuals(session);
+ if(cancelled){render();return;}
+ if(session.destination==="board"){
+  if(session.type==="hand")queueCard(session.cardId,session.previewIndex);
+  else reorderFieldCard(session.fromIndex,session.previewIndex);
+ }else if(session.destination==="hand"){
+  if(session.type==="field")returnFieldCardToHand(session.fromIndex,session.previewIndex);
+  else reorderHandCard(session.fromIndex,session.previewIndex);
+ }else render();
+}
+screen.addEventListener("pointerdown",event=>{
+ if((event.pointerType==="mouse"&&event.button!==0)||state.phase!=="game"||state.processing||state.drawSwapPending)return;
+ if(state.tutorialActive&&state.tutorialStep>1)return;
+ if(cardDragSession)return;
+ const card=event.target.closest('[data-drag-kind="hand"],[data-drag-kind="field"]');if(!card)return;
+ const type=card.dataset.dragKind;
+ cardDragSession={type,source:card,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,
+  fromIndex:Number(type==="hand"?card.dataset.handIndex:card.dataset.fieldIndex),cardId:card.dataset.card,
+  destination:null,previewIndex:-1,active:false};
+ cardDragSession.boardCenters=cardDragCenters(".field-card-visual",type==="field"?cardDragSession.fromIndex:-1,"fieldIndex");
+ cardDragSession.handCenters=cardDragCenters(".hand-card",type==="hand"?cardDragSession.fromIndex:-1,"handIndex");
 });
+window.addEventListener("pointermove",moveCardPointerDrag,{passive:false});
+window.addEventListener("pointerup",event=>finishCardPointerDrag(event,false));
+window.addEventListener("pointercancel",event=>finishCardPointerDrag(event,true));
 window.addEventListener("resize",()=>{if(state.tutorialActive)applyTutorialSpotlight();applyHandFanLayout();});
 $("brand-home").addEventListener("click",event=>{event.preventDefault();if(state.phase==="menu"||state.tutorialActive)return;restartRun();});
 render();
