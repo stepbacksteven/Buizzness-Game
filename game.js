@@ -382,22 +382,53 @@ function orderedFieldCards(){return state.playfield.filter(Boolean);}
 function activeCardCount(){return state.hand.length+orderedFieldCards().length;}
 function availableDrawCount(){return state.drawPile.length;}
 function energyAvailableForDraw(ids){return projectedEnergyRemaining(ids);}
+function boardInsertionIndex(clientX,excludedFieldIndex=-1){
+ const stage=screen.querySelector(".playfield-slots");
+ if(!stage)return state.playfield.filter(Boolean).length;
+ const cards=Array.from(stage.querySelectorAll(".field-card-visual"))
+  .filter(card=>Number(card.dataset.fieldIndex)!==excludedFieldIndex)
+  .sort((a,b)=>Number(a.dataset.boardOrder)-Number(b.dataset.boardOrder));
+ let index=0;
+ for(const card of cards){
+  const bounds=card.getBoundingClientRect();
+  if(clientX<bounds.left+bounds.width/2)return index;
+  index++;
+ }
+ return clamp(index,0,4);
+}
 function queueCard(id,index){
- const card=getCard(id);if(!card||!state.hand.includes(id)||state.phase!=="game"||state.processing||state.drawSwapPending)return false;
- const slot=typeof index==="number"?clamp(index,0,3):state.playfield.findIndex(value=>!value);
- if(slot<0)return false;const next=state.playfield.slice();if(next[slot])return false;next[slot]=id;
- const ordered=next.filter(Boolean);
+ const handIndex=state.hand.indexOf(id),card=getCard(id);
+ if(!card||handIndex<0||state.phase!=="game"||state.processing||state.drawSwapPending)return false;
+ const sequence=state.playfield.filter(Boolean);
+ if(sequence.length>=4)return false;
+ const slot=typeof index==="number"?clamp(index,0,sequence.length):sequence.length;
+ sequence.splice(slot,0,id);
+ const next=sequence.concat(Array(4-sequence.length).fill(null));
  if(activeCardCount()>5||!plannedEnergyCost(next)||!plannedCashCost(next)){state.lastRivalMove="That sequence needs more energy or cash. Try changing the order.";render();return false;}
- state.hand.splice(state.hand.indexOf(id),1);state.playfield=next;state.selectedCardId=null;
+ state.hand.splice(handIndex,1);state.playfield=next;state.selectedCardId=null;
  if(state.tutorialActive&&state.tutorialStep===0)state.tutorialStep=1;
- else if(state.tutorialActive&&state.tutorialStep===1&&ordered.length>=2)state.tutorialStep=2;
+ else if(state.tutorialActive&&state.tutorialStep===1&&sequence.length>=2)state.tutorialStep=2;
  render();return true;
 }
-function removeFieldCard(index){if(state.processing||state.phase!=="game")return;const id=state.playfield[index];if(!id)return;state.playfield[index]=null;state.hand.unshift(id);state.selectedCardId=null;render();}
+function removeFieldCard(index){
+ if(state.processing||state.phase!=="game")return;
+ const sequence=state.playfield.filter(Boolean),id=sequence[index];
+ if(!id)return;
+ sequence.splice(index,1);
+ state.playfield=sequence.concat(Array(4-sequence.length).fill(null));
+ state.hand.unshift(id);state.selectedCardId=null;render();
+}
 function reorderFieldCard(from,to){
- if(state.processing||state.phase!=="game"||from===to||!state.playfield[from])return;
- const next=state.playfield.slice(),id=next[from];if(next[to]){next[from]=next[to];next[to]=id;}else{next[from]=null;next[to]=id;}
- if(!plannedEnergyCost(next)||!plannedCashCost(next))return;state.playfield=next;render();
+ if(state.processing||state.phase!=="game")return;
+ const sequence=state.playfield.filter(Boolean);
+ if(!sequence[from])return;
+ const [id]=sequence.splice(from,1);
+ const target=clamp(to,0,sequence.length);
+ if(target===from)return;
+ sequence.splice(target,0,id);
+ const next=sequence.concat(Array(4-sequence.length).fill(null));
+ if(!plannedEnergyCost(next)||!plannedCashCost(next))return;
+ state.playfield=next;render();
 }
 function drawExtraCard(){
  if(state.phase!=="game"||state.processing||state.drawSwapPending||activeCardCount()!==5||!state.drawPile.length)return;
@@ -861,7 +892,7 @@ function renderPlayfield(){
  const planned=occupied.reduce((sum,item)=>sum+getCard(item.id).cost,0);
  const canClose=state.phase==="game"&&!state.processing&&(!state.tutorialActive||state.tutorialStep===4);
  return '<div class="panel playfield-panel"><div class="playfield-heading"><div><span class="eyebrow">YOUR DAILY PLAN</span><h3>Playing field</h3></div><div class="planned-energy"><strong>'+planned+'</strong><span>energy committed</span></div></div>'+
-  '<div class="playfield-slots '+(count?"has-played-cards":"empty-playfield")+'" data-card-count="'+count+'"><div class="board-empty-hint">'+(count?"":"SELECT A CARD TO BEGIN")+'</div>'+emptySlots+cards+'</div>'+
+  '<div class="playfield-slots '+(count?"has-played-cards":"empty-playfield")+'" data-card-count="'+count+'" data-action="field-board"><div class="board-empty-hint">'+(count?"":"SELECT A CARD TO BEGIN")+'</div>'+emptySlots+cards+'</div>'+
   '<div class="playfield-footer"><span>'+(state.phase==="resolving"?"Resolving moves":count+"/4 cards placed")+'</span>'+
   '<button class="primary-button close-day-button" data-action="end-day" '+(!canClose?'disabled':'')+'>'+(state.phase==="resolving"?"Resolving...":"Close the day")+'</button></div></div>';
 }
@@ -876,8 +907,8 @@ function renderDailyDraft(){
 function renderTutorial(){
  if(!state.tutorialActive)return "";
  const steps=[
-  {kicker:"FIRST DAY · 1 / 5",title:"Place your first card",body:"Start with your hand. Select a card, then place it in any open numbered slot. You can also drag it onto the board."},
-  {kicker:"FIRST DAY · 2 / 5",title:"Build a sequence",body:"Choose a second card and place it in another slot. Your cards resolve from left to right, and some category pairs create bonuses."},
+  {kicker:"FIRST DAY · 1 / 5",title:"Place your first card",body:"Choose a card from your hand, then drop it anywhere on the playing field. Its position sets where it joins your plan."},
+  {kicker:"FIRST DAY · 2 / 5",title:"Build a sequence",body:"Add a second card anywhere on the field. Drop it to the left or right of a card to choose the order. Cards resolve from left to right."},
   {kicker:"FIRST DAY · 3 / 5",title:"Understand your resources",body:"The resource panel explains every counter. Leads help Product cards make sales. Loyalty builds repeat customers. Work Orders lower one Product card's energy cost. Stock adds sales. Reserve returns with a bonus. Protection blocks rival pressure."},
   {kicker:"FIRST DAY · 4 / 5",title:"Stockpile and rival",body:"When five cards are active, swap a hand card for one from the stockpile. View Deck shows your cards. Your rival acts daily, new card offers start on Day 2, and events begin on Day 4."},
   {kicker:"FIRST DAY · 5 / 5",title:"Close the day",body:"Your cards resolve from left to right. The economy settles and your rival takes its turn. After Day 7, company values are compared. Winning gives a permanent passive upgrade."}
@@ -887,30 +918,36 @@ function renderTutorial(){
 }
 function applyTutorialSpotlight(){
  screen.classList.remove("tutorial-spotlight-hand","tutorial-spotlight-board");
- const oldFocus=screen.querySelector(".tutorial-focus");if(oldFocus)oldFocus.classList.remove("tutorial-focus");
+ screen.querySelectorAll(".tutorial-focus").forEach(target=>target.classList.remove("tutorial-focus"));
  if(!state.tutorialActive)return;
- const selector=state.tutorialStep===0?".hand-panel":state.tutorialStep===1?".playfield-panel":state.tutorialStep===2?".resource-rail,.resource-reopen":state.tutorialStep===3?".rival-card":".close-day-button";
- const target=screen.querySelector(selector),panel=screen.querySelector(".tutorial-panel");
- if(!target)return;
- target.classList.add("tutorial-focus");
+ const panel=screen.querySelector(".tutorial-panel");
  if(state.tutorialStep===0||state.tutorialStep===1){
-  const handStep=state.tutorialStep===0;
-  screen.classList.add(handStep?"tutorial-spotlight-hand":"tutorial-spotlight-board");
+  const targets=[screen.querySelector(".hand-panel"),screen.querySelector(".playfield-panel")].filter(Boolean);
+  if(!targets.length)return;
+  targets.forEach(target=>target.classList.add("tutorial-focus"));
+  screen.classList.add(state.tutorialStep===0?"tutorial-spotlight-hand":"tutorial-spotlight-board");
   if(panel){
-   const bounds=target.getBoundingClientRect(),viewWidth=window.innerWidth||900,viewHeight=window.innerHeight||700;
-   const panelWidth=handStep?Math.min(430,viewWidth-32):Math.min(360,viewWidth-32);
+   const rects=targets.map(target=>target.getBoundingClientRect());
+   const bounds={
+    left:Math.min(...rects.map(rect=>rect.left)),
+    right:Math.max(...rects.map(rect=>rect.right)),
+    top:Math.min(...rects.map(rect=>rect.top)),
+    bottom:Math.max(...rects.map(rect=>rect.bottom))
+   };
+   const viewWidth=window.innerWidth||900,viewHeight=window.innerHeight||700;
+   const panelWidth=Math.min(430,viewWidth-32);
    panel.style.width=panelWidth+"px";
    panel.style.position="fixed";
    panel.style.transform="none";
    const panelHeight=panel.getBoundingClientRect().height||112;
-   if(!handStep && viewWidth-bounds.right>panelWidth+24){
+   if(viewWidth-bounds.right>panelWidth+24){
     panel.dataset.placement="right";
     panel.style.left=(bounds.right+14)+"px";
     panel.style.top=clamp(bounds.top+10,58,viewHeight-panelHeight-14)+"px";
    }else{
     panel.dataset.placement="above";
     panel.style.left=clamp(bounds.left+Math.min(22,bounds.width*.04),12,viewWidth-panelWidth-12)+"px";
-    panel.style.top=Math.max(12,bounds.top-panelHeight-14)+"px";
+    panel.style.top=clamp(bounds.top-panelHeight-14,58,viewHeight-panelHeight-14)+"px";
    }
   }
  }else if(panel){
@@ -1057,7 +1094,7 @@ function render() {
   const target=event.target.closest("[data-action]");if(!target)return;
   const action=target.dataset.action;
   if(state.tutorialActive){
-    const allowed=state.tutorialStep<=1?["select-card","field-slot","remove-field-card","tutorial-next"]:
+    const allowed=state.tutorialStep<=1?["select-card","field-slot","field-board","remove-field-card","tutorial-next"]:
       state.tutorialStep===4?["end-day"]:["tutorial-next"];
     if(!allowed.includes(action))return;
   }
@@ -1075,7 +1112,7 @@ function render() {
   }
   if(action==="take-starters"){if(state.starterCards.length===3&&!state.wheelRevealing)startRun();return;}
   if(action==="select-card"){if(state.phase!=="game"||state.processing)return;const id=target.dataset.card;if(state.drawSwapPending){replaceWithStockpileCard(id);return;}state.selectedCardId=state.selectedCardId===id?null:id;render();return;}
-  if(action==="field-slot"){if(state.phase!=="game"||state.processing)return;if(state.selectedCardId)queueCard(state.selectedCardId,Number(target.dataset.slot));return;}
+  if(action==="field-slot"||action==="field-board"){if(state.phase!=="game"||state.processing)return;if(state.selectedCardId)queueCard(state.selectedCardId,boardInsertionIndex(event.clientX));return;}
   if(action==="remove-field-card"){removeFieldCard(Number(target.dataset.index));return;}
   if(action==="choose-daily-card"){completeDailyDraft(target.dataset.card);return;}
   if(action==="skip-daily-card"){completeDailyDraft(null);return;}
@@ -1129,22 +1166,34 @@ screen.addEventListener("dragstart",event=>{
   const payload=card.dataset.dragKind==="hand"?"hand:"+card.dataset.card:"field:"+card.dataset.fieldIndex;
   event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",payload);card.classList.add("dragging");
 });
-screen.addEventListener("dragend",event=>{const card=event.target.closest(".business-card,.field-slot");if(card)card.classList.remove("dragging");});
+screen.addEventListener("dragend",event=>{
+ const card=event.target.closest(".business-card,.field-slot");if(card)card.classList.remove("dragging");
+ screen.querySelector(".playfield-slots")?.classList.remove("board-drag-active");
+});
 screen.addEventListener("dragover",event=>{
-  if(state.tutorialActive&&state.tutorialStep>1)return;
-  const slot=event.target.closest(".field-slot");
-  if(slot&&state.phase==="game"&&!state.processing){
-    event.preventDefault();
-    if(event.dataTransfer)event.dataTransfer.dropEffect="move";
-  }
+ if(state.tutorialActive&&state.tutorialStep>1)return;
+ const board=event.target.closest(".playfield-slots");
+ if(board&&state.phase==="game"&&!state.processing){
+  event.preventDefault();
+  board.classList.add("board-drag-active");
+  if(event.dataTransfer)event.dataTransfer.dropEffect="move";
+ }
+});
+screen.addEventListener("dragleave",event=>{
+ const board=event.target.closest(".playfield-slots");
+ if(board&&(!event.relatedTarget||!board.contains(event.relatedTarget)))board.classList.remove("board-drag-active");
 });
 screen.addEventListener("drop",event=>{
-  if(state.tutorialActive&&state.tutorialStep>1)return;
-  const slot=event.target.closest(".field-slot");
-  if(!slot||state.phase!=="game"||state.processing)return;
-  event.preventDefault();const payload=event.dataTransfer.getData("text/plain"),index=Number(slot.dataset.slot);
-  if(payload.startsWith("hand:"))queueCard(payload.slice(5),index);
-  else if(payload.startsWith("field:"))reorderFieldCard(Number(payload.slice(6)),index);
+ if(state.tutorialActive&&state.tutorialStep>1)return;
+ const board=event.target.closest(".playfield-slots");
+ if(!board||state.phase!=="game"||state.processing)return;
+ event.preventDefault();board.classList.remove("board-drag-active");
+ const payload=event.dataTransfer.getData("text/plain");
+ if(payload.startsWith("hand:"))queueCard(payload.slice(5),boardInsertionIndex(event.clientX));
+ else if(payload.startsWith("field:")){
+  const from=Number(payload.slice(6));
+  reorderFieldCard(from,boardInsertionIndex(event.clientX,from));
+ }
 });
 window.addEventListener("resize",()=>{if(state.tutorialActive)applyTutorialSpotlight();applyHandFanLayout();});
 $("brand-home").addEventListener("click",event=>{event.preventDefault();if(state.phase==="menu"||state.tutorialActive)return;restartRun();});
