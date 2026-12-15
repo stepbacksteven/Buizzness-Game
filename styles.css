@@ -2090,3 +2090,25 @@ body:has(.tutorial-shield) .tutorial-panel.phase-enter{animation:tutorialEnter .
 body:has(.game-layout) .field-card-visual.resolving{animation:none!important;}
 
 body:has(.game-layout) .hand-panel.hand-drop-active:after{content:"DROP TO RETURN TO HAND";position:absolute;z-index:8;top:8px;right:10px;padding:6px 8px;border:1px solid #e8c47f;border-radius:3px;background:#31463e;color:#f0d6a0;font:900 8px/1 "Courier New",monospace;letter-spacing:.7px;pointer-events:none;box-shadow:0 3px 0 rgba(0,0,0,.22);}
+
+/* Hide the old four slot markers completely. The whole table is the drop zone. */
+body:has(.game-layout) .field-drop-zone,
+body:has(.game-layout) .drop-zone-mark{display:none!important;}
+body:has(.game-layout) .playfield-slots.board-drag-active:after{content:"";position:absolute;z-index:80;top:14%;bottom:14%;left:var(--drop-x,50%);width:3px;border-radius:3px;background:#f0cf8c;box-shadow:0 0 0 2px rgba(240,207,140,.18),0 0 18px rgba(240,207,140,.7);transform:translateX(-50%);pointer-events:none;transition:left .13s cubic-bezier(.2,.75,.2,1);}
+body:has(.game-layout) .hand-card,
+body:has(.game-layout) .field-card-visual{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;}
+body:has(.game-layout) .hand-card.card-pointer-source,
+body:has(.game-layout) .field-card-visual.card-pointer-source{opacity:.13!important;filter:saturate(.45)!important;transition:opacity .12s ease,filter .12s ease;}
+.card-pointer-ghost{pointer-events:none!important;opacity:.96!important;filter:brightness(1.08) saturate(1.08)!important;box-shadow:0 14px 36px rgba(0,0,0,.42),0 0 0 2px rgba(241,207,143,.9)!important;}
+body:has(.game-layout) .field-card-visual,
+body:has(.game-layout) .hand-grid .hand-card{transition:transform .19s cubic-bezier(.2,.75,.25,1),box-shadow .18s ease,opacity .16s ease,filter .16s ease;}
+body:has(.game-layout) .stat-chip.stat-counting{position:relative;z-index:3;border-color:#e9c47e!important;background:linear-gradient(145deg,rgba(107,85,49,.42),rgba(56,69,55,.7))!important;box-shadow:0 0 0 2px rgba(235,196,126,.2),0 0 22px rgba(236,195,121,.32),inset 0 0 18px rgba(237,202,136,.13)!important;animation:stat-count-pop .42s cubic-bezier(.2,.8,.2,1) both;}
+body:has(.game-layout) .stat-chip.stat-counting strong{display:inline-block;color:#ffe1a3!important;text-shadow:0 0 12px rgba(255,217,147,.55);transform:scale(1.12);transition:transform .2s ease,color .2s ease;}
+@keyframes stat-count-pop{0%{transform:scale(.96);filter:brightness(1)}55%{transform:scale(1.045);filter:brightness(1.3)}100%{transform:scale(1);filter:brightness(1)}}
+@media(prefers-reduced-motion:reduce){
+ body:has(.game-layout) .field-card-visual,
+ body:has(.game-layout) .hand-grid .hand-card,
+ body:has(.game-layout) .playfield-slots.board-drag-active:after,
+ body:has(.game-layout) .stat-chip.stat-counting,
+ body:has(.game-layout) .stat-chip.stat-counting strong{transition:none!important;animation:none!important;}
+}
