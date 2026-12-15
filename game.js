@@ -25,6 +25,7 @@ let pendingVisualDeals = [];
 let lastVisualDiscardCount = 0;
 let selectedClassId = CLASSES[0].id;
 let resolutionCameraTarget = null;
+let resolutionCameraResetTimer = null;
 
 const money = (value) => "$" + Math.round(value).toLocaleString("en-CA");
 const signedMoney = (value) => (value >= 0 ? "+" : "-") + money(Math.abs(value));
@@ -925,16 +926,27 @@ function applyResolutionCamera(animate=false){
  };
  if(!resolutionCameraTarget){
   screen.classList.remove("resolution-camera-active","resolution-camera-card","resolution-camera-stat");
-  layout.classList.remove("camera-focused","resolution-camera-card","resolution-camera-stat");
-  if(animate){
+  layout.classList.remove("resolution-camera-card","resolution-camera-stat");
+  const wasFocused=layout.classList.contains("camera-focused");
+  if(animate&&wasFocused){
+   layout.classList.add("camera-focused");
    main.style.transition="transform .64s cubic-bezier(.2,.76,.2,1)";
    setTransform(0,0,1);
+   if(resolutionCameraResetTimer)clearTimeout(resolutionCameraResetTimer);
+   resolutionCameraResetTimer=setTimeout(()=>{
+    if(resolutionCameraTarget||!main.isConnected)return;
+    layout.classList.remove("camera-focused","resolution-camera-card","resolution-camera-stat");
+    main.style.transition="";
+    resolutionCameraResetTimer=null;
+   },680);
   }else{
+   layout.classList.remove("camera-focused","resolution-camera-card","resolution-camera-stat");
    main.style.transition="none";setTransform(0,0,1);main.getBoundingClientRect();
    requestAnimationFrame(()=>{if(main.isConnected)main.style.transition="";});
   }
   return;
  }
+ if(resolutionCameraResetTimer){clearTimeout(resolutionCameraResetTimer);resolutionCameraResetTimer=null;}
  const target=screen.querySelector(resolutionCameraTarget.selector);
  if(!target)return;
  screen.classList.add("resolution-camera-active");
@@ -1040,7 +1052,7 @@ function renderTutorial(){
   {kicker:"FIRST DAY · 5 / 5",title:"Close the day",body:"Your cards resolve from left to right. The economy settles and your rival takes its turn. After Day 7, company values are compared. Winning gives a permanent passive upgrade."}
  ];
  const step=steps[state.tutorialStep]||steps[4],next=state.tutorialStep===1||state.tutorialStep===2||state.tutorialStep===3?'<button class="secondary-button" data-action="tutorial-next">Continue</button>':'';
- return '<div class="tutorial-shield" aria-hidden="true"></div><div class="tutorial-panel" data-tutorial-step="'+state.tutorialStep+'"><div class="tutorial-pointer-mark">›</div><div class="tutorial-copy"><span class="tutorial-kicker">'+step.kicker+'</span><h3>'+step.title+'</h3><p>'+step.body+'</p></div><div class="tutorial-actions">'+next+'</div></div>';
+ return '<div class="tutorial-shield" aria-hidden="true"></div><div class="tutorial-panel '+phaseEntryClass+'" data-tutorial-step="'+state.tutorialStep+'"><div class="tutorial-pointer-mark">›</div><div class="tutorial-copy"><span class="tutorial-kicker">'+step.kicker+'</span><h3>'+step.title+'</h3><p>'+step.body+'</p></div><div class="tutorial-actions">'+next+'</div></div>';
 }
 function applyTutorialSpotlight(){
  screen.classList.remove("tutorial-spotlight-hand","tutorial-spotlight-board");
