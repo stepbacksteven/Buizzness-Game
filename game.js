@@ -847,18 +847,37 @@ function applyTutorialSpotlight(){
  const oldFocus=screen.querySelector(".tutorial-focus");if(oldFocus)oldFocus.classList.remove("tutorial-focus");
  if(!state.tutorialActive)return;
  const selector=state.tutorialStep===0?".hand-panel":state.tutorialStep===1?".playfield-panel":state.tutorialStep===2?".resource-rail,.resource-reopen":state.tutorialStep===3?".rival-card":".close-day-button";
- const target=screen.querySelector(selector),panel=screen.querySelector(".tutorial-panel");if(!target)return;
+ const target=screen.querySelector(selector),panel=screen.querySelector(".tutorial-panel");
+ if(!target)return;
  target.classList.add("tutorial-focus");
  if(state.tutorialStep===0||state.tutorialStep===1){
-  screen.classList.add(state.tutorialStep===0?"tutorial-spotlight-hand":"tutorial-spotlight-board");
+  const handStep=state.tutorialStep===0;
+  screen.classList.add(handStep?"tutorial-spotlight-hand":"tutorial-spotlight-board");
   if(panel){
-   const bounds=target.getBoundingClientRect(),viewportWidth=window.innerWidth||900,panelWidth=Math.min(430,Math.max(260,viewportWidth-32));
-   panel.style.width=panelWidth+"px";panel.style.position="fixed";panel.style.transform="none";
+   const bounds=target.getBoundingClientRect(),viewWidth=window.innerWidth||900,viewHeight=window.innerHeight||700;
+   const panelWidth=handStep?Math.min(430,viewWidth-32):Math.min(360,viewWidth-32);
+   panel.style.width=panelWidth+"px";
+   panel.style.position="fixed";
+   panel.style.transform="none";
    const panelHeight=panel.getBoundingClientRect().height||112;
-   panel.style.left=clamp(bounds.left+Math.min(22,bounds.width*.04),12,viewportWidth-panelWidth-12)+"px";
-   panel.style.top=Math.max(12,bounds.top-panelHeight-14)+"px";
+   if(!handStep && viewWidth-bounds.right>panelWidth+24){
+    panel.dataset.placement="right";
+    panel.style.left=(bounds.right+14)+"px";
+    panel.style.top=clamp(bounds.top+10,58,viewHeight-panelHeight-14)+"px";
+   }else{
+    panel.dataset.placement="above";
+    panel.style.left=clamp(bounds.left+Math.min(22,bounds.width*.04),12,viewWidth-panelWidth-12)+"px";
+    panel.style.top=Math.max(12,bounds.top-panelHeight-14)+"px";
+   }
   }
- }else if(panel){panel.style.position="";panel.style.left="";panel.style.top="";panel.style.width="";panel.style.transform="";}
+ }else if(panel){
+  panel.style.position="";
+  panel.style.left="";
+  panel.style.top="";
+  panel.style.width="";
+  panel.style.transform="";
+  panel.dataset.placement="top";
+ }
 }
 function renderResourceBar(){
  const r=state.resources;
