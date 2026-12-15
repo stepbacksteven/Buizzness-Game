@@ -1011,14 +1011,32 @@ function renderPassiveReward(){
    '<button class="passive-continue-button" data-action="passive-continue">Continue to week '+(state.week+1)+' <b>↗</b></button></section><div class="passive-reward-footer">BUILD SMARTER. GROW STRONGER.</div></div>';
 }
 function renderFinalIntro() {
-  const list = state.defeatedModifiers.map(m=>'<span class="pill" style="margin:4px">'+escapeHtml(m.label)+'</span>').join("");
-  screen.innerHTML = '<div class="result-layout"><div class="result-hero"><span class="eyebrow">WEEK 10 COMPLETE</span><h2>One company left.</h2><p>You have outgrown ten rivals. The Boardroom has collected their playbooks and is bringing every strategy to the final challenge.</p></div><div class="panel" style="padding:25px;text-align:center"><div class="eyebrow">THE FINAL BOSS</div><h2 style="margin:8px 0">The Boardroom</h2><p class="muted small" style="max-width:600px;margin:0 auto 18px">Its daily turns are stronger, and all ten rival modifiers will pressure your business together. Your card deck, stats, and cash carry into this final seven-day showdown.</p><div style="display:flex;justify-content:center;flex-wrap:wrap;margin-bottom:20px">'+list+'</div><button class="primary-button" data-action="start-final">Face The Boardroom</button></div></div>';
+ const list=state.defeatedModifiers.map(m=>'<span class="final-modifier-chip">'+escapeHtml(m.label)+'</span>').join("");
+ screen.innerHTML='<div class="run-end-screen final-intro-screen '+phaseEntryClass+'">'+
+  '<div class="run-end-kicker">WEEK 10 COMPLETE · THE LAST CHALLENGE</div>'+
+  '<div class="run-end-emblem">XI</div>'+
+  '<span class="eyebrow">THE FINAL RIVAL</span><h1>The Boardroom</h1>'+
+  '<p>Ten companies have fallen. Their strategies now stand together against your business.</p>'+
+  '<section class="final-modifier-panel"><div class="report-section-heading"><span>COLLECTED RIVAL STRATEGIES</span><small>'+state.defeatedModifiers.length+' MODIFIERS</small></div><div class="final-modifier-list">'+list+'</div></section>'+
+  '<div class="run-end-footer"><span>Your deck, cash, and business stats carry into the final seven-day showdown.</span><button class="run-end-primary" data-action="start-final">Face The Boardroom <b>↗</b></button></div>'+
+ '</div>';
 }
 function renderVictory() {
-  screen.innerHTML = '<div class="gameover-card panel"><div class="gameover-icon" style="background:#e3eddf;color:#66846b">10</div><span class="eyebrow">THE FINAL BOSS IS DEFEATED</span><h2>You built a business that lasted.</h2><p class="muted">You beat The Boardroom after ten weeks. You can end the run here or give in to corruption and keep going in endless mode, where rivals grow stronger every week.</p><div class="button-row" style="justify-content:center"><button class="primary-button" data-action="endless">Give in to corruption</button><button class="secondary-button" data-action="restart">Start over</button></div></div>';
+ screen.innerHTML='<div class="run-end-screen victory-screen '+phaseEntryClass+'">'+
+  '<div class="run-end-kicker">THE FINAL SHOWDOWN IS OVER</div><div class="run-end-emblem">GC</div>'+
+  '<span class="eyebrow">A BUSINESS THAT LASTED</span><h1>You built a company that stands.</h1>'+
+  '<p>You beat The Boardroom after ten weeks. Your run is complete. You can stop here or continue in endless mode.</p>'+
+  '<div class="run-end-score"><small>FINAL COMPANY VALUE</small><strong>'+money(state.playerValue)+'</strong></div>'+
+  '<div class="run-end-footer"><button class="run-end-secondary" data-action="restart">Start over</button><button class="run-end-primary" data-action="endless">Continue in endless mode <b>↗</b></button></div>'+
+ '</div>';
 }
 function renderGameOver() {
-  screen.innerHTML = '<div class="gameover-card panel"><div class="gameover-icon">×</div><span class="eyebrow">RUN OVER</span><h2>Your business could not keep up.</h2><p class="muted">'+escapeHtml(state.gameOverReason)+' Every run starts from $0 with a fresh class, starter wheel, rivals, and deck. Nothing carries over.</p><div class="button-row" style="justify-content:center"><button class="primary-button" data-action="restart">Start a fresh run</button><button class="secondary-button" data-action="menu">Main menu</button></div></div>';
+ screen.innerHTML='<div class="run-end-screen game-over-screen '+phaseEntryClass+'">'+
+  '<div class="run-end-kicker">BUSINESS OPERATIONS SUSPENDED</div><div class="run-end-emblem">×</div>'+
+  '<span class="eyebrow">RUN OVER</span><h1>Your company could not keep up.</h1>'+
+  '<p>'+escapeHtml(state.gameOverReason)+' Every run starts from $0 with a fresh class, starter draw, rivals, and deck.</p>'+
+  '<div class="run-end-footer"><button class="run-end-secondary" data-action="menu">Main menu</button><button class="run-end-primary" data-action="restart">Start a fresh run <b>↗</b></button></div>'+
+ '</div>';
 }
 function render() {
   phaseEntryClass=state.phase!==lastRenderedPhase?"phase-enter":"";
