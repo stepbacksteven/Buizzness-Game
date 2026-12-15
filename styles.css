@@ -1680,3 +1680,15 @@ body:has(.tutorial-shield) .tutorial-panel .tutorial-actions button{padding:7px 
  .menu-world *, .class-world *, .game-layout *, .tutorial-panel *, .pile-anchor *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important;}
  .menu-world-clouds,.menu-world-district,.menu-world-workshop,.class-world-buildings,.class-world-feature{transform:none!important;}
 }
+
+/* Tutorial dimming is reserved for the two hands-on teaching steps. */
+body:has(.tutorial-shield) .tutorial-shield{background:transparent!important;backdrop-filter:none!important;}
+#screen.tutorial-spotlight-hand .tutorial-shield,
+#screen.tutorial-spotlight-board .tutorial-shield{background:rgba(0,0,0,.72)!important;visibility:visible!important;}
+.tutorial-panel[data-placement="right"] .tutorial-pointer-mark{transform:translateY(-50%) rotate(180deg);}
+/* Reserve full side margins when a compact screen has a five-card fan. */
+@media(max-width:520px){
+ .class-roster-dock{bottom:52px;}
+ .pile-anchor-layer{pointer-events:none;}
+ .pile-anchor{pointer-events:none;}
+}
