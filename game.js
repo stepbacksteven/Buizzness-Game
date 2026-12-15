@@ -240,7 +240,7 @@ function renderWheel() {
    </div>
   </section>
   <div class="wheel-status-line"><span class="wheel-status-dot"></span>${ready?(state.wheelRevealing?"YOUR PICKS ARE BEING REVEALED":"YOUR OPENING CARDS ARE READY"):(spinning?"SELECTING FROM YOUR STARTER POOL":"READY WHEN YOU ARE")}</div>
-  <button class="wheel-back-button" data-action="back">‹ Back to archetypes</button>
+  <button class="wheel-back-button" data-action="wheel-back">‹ Back to archetypes</button>
  </div>`;
 }
 function renderCardFace(card, statusLabel) {
@@ -1042,6 +1042,7 @@ function render() {
   }
   if(action==="start"){selectedClassId=CLASSES[0].id;state.phase="class";render();return;}
  if(action==="back"){state.phase="menu";render();return;}
+   if(action==="wheel-back"){state.phase="class";render();return;}
   if(action==="select-class"){selectedClassId=target.dataset.class;render();return;}
   if(action==="begin-wheel"){state.starterCards=[];state.wheelNoise=[];state.wheelSpinning=false;state.wheelRevealing=false;state.phase="wheel";render();return;}
   if(action==="spin-wheel"){state.wheelSpinning=true;state.wheelNoise=Array.from({length:3},()=>shuffle(CARDS).slice(0,7).map(card=>card.id));render();return;}
