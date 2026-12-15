@@ -178,7 +178,7 @@ function renderMenu() {
 }
 function renderClassSelect() {
  const selected=CLASSES.find(c=>c.id===selectedClassId)||CLASSES[0],index=CLASSES.indexOf(selected);
- const initials=c=>c.name.split(/\\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase();
+ const initials=c=>c.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase();
  const roster=CLASSES.map(c=>{const active=c.id===selected.id;return `<button type="button" class="class-portrait-tile ${active?"selected":""}" data-action="select-class" data-class="${c.id}" aria-pressed="${active}" title="${escapeHtml(c.name)}"><span class="class-tile-portrait" data-archetype="${c.id}"><i></i><b>${initials(c)}</b></span><span class="class-tile-name">${escapeHtml(c.name)}</span><span class="class-tile-role">${escapeHtml(c.subtitle)}</span></button>`;}).join("");
  const statRows=[["Reputation",selected.stats.reputation],["Quality",selected.stats.quality],["Reach",selected.stats.reach],["Efficiency",selected.stats.efficiency],["Capacity",selected.stats.capacity]].map(([label,value])=>statMarkup(label,value,20)).join("");
  const kit=selected.starterPool.slice(0,3).map(id=>{const card=getCard(id);if(!card)return "";const cat=CATEGORIES[card.category];return `<span class="class-kit-chip"><i class="${cat.tone}">${categorySymbols[card.category]}</i><span><b>${escapeHtml(card.name)}</b><small>${escapeHtml(card.category)}</small></span></span>`;}).join("");
@@ -1013,18 +1013,15 @@ screen.addEventListener("pointermove",event=>{
   const rect=scene.getBoundingClientRect();
   const x=clamp((event.clientX-rect.left)/Math.max(1,rect.width)-.5,-.5,.5)*2;
   const y=clamp((event.clientY-rect.top)/Math.max(1,rect.height)-.5,-.5,.5)*2;
-  scene.style.setProperty("--scene-x",(-x*11).toFixed(1)+"px");
-  scene.style.setProperty("--scene-y",(-y*8).toFixed(1)+"px");
-  scene.style.setProperty("--scene-x-soft",(-x*5).toFixed(1)+"px");
-  scene.style.setProperty("--scene-y-soft",(-y*4).toFixed(1)+"px");
+  const classScene=scene.classList.contains("class-parallax-root");
+  scene.style.setProperty(classScene?"--class-x":"--parallax-x",(-x*11).toFixed(1)+"px");
+  scene.style.setProperty(classScene?"--class-y":"--parallax-y",(-y*8).toFixed(1)+"px");
 });
 screen.addEventListener("pointerleave",()=>{
   const scene=screen.querySelector(".menu-parallax-root,.class-parallax-root");
   if(!scene)return;
-  scene.style.setProperty("--scene-x","0px");
-  scene.style.setProperty("--scene-y","0px");
-  scene.style.setProperty("--scene-x-soft","0px");
-  scene.style.setProperty("--scene-y-soft","0px");
+  scene.style.setProperty(scene.classList.contains("class-parallax-root")?"--class-x":"--parallax-x","0px");
+  scene.style.setProperty(scene.classList.contains("class-parallax-root")?"--class-y":"--parallax-y","0px");
 });
 screen.addEventListener("dragstart",event=>{
   if(state.tutorialActive&&state.tutorialStep>1)return;
