@@ -2082,3 +2082,9 @@ body:has(.game-layout.camera-focused.resolution-camera-stat) .playfield-panel{op
  body:has(.game-layout) .playfield-slots,
  body:has(.game-layout.camera-focused) .game-main{transition:none!important;}
 }
+
+/* Tutorial copy animates only when its step or game phase first appears. */
+body:has(.tutorial-shield) .tutorial-panel{animation:none;}
+body:has(.tutorial-shield) .tutorial-panel.phase-enter{animation:tutorialEnter .35s ease both;}
+/* Resolution focus is a single camera move, not a looping glow on every rerender. */
+body:has(.game-layout) .field-card-visual.resolving{animation:none!important;}
