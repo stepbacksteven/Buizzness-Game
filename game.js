@@ -785,6 +785,28 @@ function applyHandFanLayout(){
  });
  grid.style.setProperty("--fan-count",String(count));pendingVisualDeals=[];
 }
+function applyBoardFormation(){
+ const stage=screen.querySelector(".playfield-slots");
+ if(!stage)return;
+ const cards=Array.from(stage.querySelectorAll(".field-card-visual"));
+ const count=cards.length;
+ const available=Math.max(280,stage.clientWidth||stage.getBoundingClientRect().width||680);
+ const cardWidth=count?Math.min(190,Math.max(104,(available-24)/(count+(count-1)*.04))):0;
+ const step=count<=1?0:Math.min(cardWidth*.9,(available-cardWidth-18)/(count-1));
+ cards.forEach((card,index)=>{
+  const offset=index-(count-1)/2;
+  card.style.setProperty("--board-x",(offset*step).toFixed(1)+"px");
+  card.style.setProperty("--board-y",(Math.abs(offset)*8).toFixed(1)+"px");
+  card.style.setProperty("--board-rotate",(offset*2.1).toFixed(1)+"deg");
+  card.style.setProperty("--board-width",cardWidth.toFixed(1)+"px");
+  card.style.setProperty("--board-z",String(10+index));
+ });
+ stage.querySelectorAll(".field-drop-zone").forEach(zone=>{
+  const slot=Number(zone.dataset.slot)||0;
+  zone.style.setProperty("--drop-position",((slot+.5)/4*100).toFixed(2)+"%");
+ });
+ stage.dataset.cardCount=String(count);
+}
 function renderDeckCard(id){
   const card=getCard(id);if(!card)return "";
   const rarity=card.rarity||"common";
@@ -925,7 +947,7 @@ function renderGame(){
  '<div class="panel day-panel"><div class="day-heading"><div><span class="eyebrow">'+escapeHtml(state.classDef.name)+' · DAY '+state.day+'</span></div><div class="energy-wrap"><div class="energy-number">'+shownEnergy+' ENERGY LEFT'+(firstTax?' · FIRST CARD TAX +'+firstTax:'')+'</div><div class="energy-pips">'+pips+'</div></div></div>'+renderStats()+'</div>'+
  renderPlayfield()+eventBanner()+
  '<div class="panel hand-panel"><div class="hand-title"><h3>Your hand</h3><span>'+activeCardCount()+'/5 active · '+state.deck.length+' in deck</span>'+drawButton+'</div><div class="hand-grid">'+hand+'</div></div>'+
- '</section>'+renderSidebar()+'</div>'+renderPileAnchors()+renderDeckViewer();
+ '</section>'+renderSidebar()+'</div>'+renderDeckViewer();
  applyHandFanLayout();
  applyTutorialSpotlight();
 }
@@ -1041,8 +1063,8 @@ function render() {
   if(action==="tutorial-next"){if(state.tutorialStep>=4)return;state.tutorialStep+=1;render();return;}
   if(action==="end-day"){closeDay();return;}
   if(action==="next-day"){advanceDay();return;}
-  if(action==="week-continue"){continueWeek();return;}
-  if(action==="passive-continue"){takePassiveReward();return;}
+  if(action==="week-continue"){if(state.phase==="weekResult")continueWeek();return;}
+  if(action==="passive-continue"){if(state.phase==="passiveReward")takePassiveReward();return;}
   if(action==="start-final"){setupFinalBoss();return;}
   if(action==="endless"){startEndless();return;}
   if(action==="restart"){restartRun();return;}
