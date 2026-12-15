@@ -1019,6 +1019,8 @@ function renderGameOver() {
   screen.innerHTML = '<div class="gameover-card panel"><div class="gameover-icon">×</div><span class="eyebrow">RUN OVER</span><h2>Your business could not keep up.</h2><p class="muted">'+escapeHtml(state.gameOverReason)+' Every run starts from $0 with a fresh class, starter wheel, rivals, and deck. Nothing carries over.</p><div class="button-row" style="justify-content:center"><button class="primary-button" data-action="restart">Start a fresh run</button><button class="secondary-button" data-action="menu">Main menu</button></div></div>';
 }
 function render() {
+  phaseEntryClass=state.phase!==lastRenderedPhase?"phase-enter":"";
+  lastRenderedPhase=state.phase;
   if(state.phase==="menu")renderMenu();
   if(state.phase==="class")renderClassSelect();
   if(state.phase==="wheel")renderWheel();
