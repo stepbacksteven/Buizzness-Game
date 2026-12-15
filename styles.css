@@ -2047,3 +2047,14 @@ body:has(.wheel-screen) .screen,body:has(.passive-reward-screen) .screen,
 body:has(.run-end-screen) .screen{flex:1;min-height:0;height:100%;max-height:100%;overflow:hidden;}
 body:has(.daily-draft-wrap) .screen{min-height:100vh;min-height:100dvh;overflow-x:hidden;overflow-y:auto;}
 body:has(.result-screen) .screen{min-height:100vh;min-height:100dvh;overflow:visible;}
+
+
+/* Board-wide drag target and tutorial focus positioning. */
+body:has(.game-layout) .playfield-slots.board-drag-active{border-color:#e7c47f;background:radial-gradient(ellipse at 50% 50%,rgba(225,191,124,.16),transparent 66%),linear-gradient(145deg,rgba(13,30,32,.28),rgba(8,22,25,.2));box-shadow:inset 0 0 0 2px rgba(231,196,127,.26),0 0 22px rgba(225,191,124,.12);}
+body:has(.game-layout) .playfield-slots.board-drag-active .field-drop-zone{opacity:1;border-color:rgba(231,196,127,.55);color:#e8c987;}
+body:has(.tutorial-shield) .tutorial-focus.resource-rail,
+body:has(.tutorial-shield) .tutorial-focus.resource-reopen{position:fixed!important;}
+body:has(.tutorial-shield) .tutorial-spotlight-hand .hand-panel,
+body:has(.tutorial-shield) .tutorial-spotlight-hand .playfield-panel,
+body:has(.tutorial-shield) .tutorial-spotlight-board .hand-panel,
+body:has(.tutorial-shield) .tutorial-spotlight-board .playfield-panel{z-index:82!important;}
