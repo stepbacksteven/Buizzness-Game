@@ -24,6 +24,7 @@ let phaseEntryClass = "phase-enter";
 let pendingVisualDeals = [];
 let lastVisualDiscardCount = 0;
 let selectedClassId = CLASSES[0].id;
+let resolutionCameraTarget = null;
 
 const money = (value) => "$" + Math.round(value).toLocaleString("en-CA");
 const signedMoney = (value) => (value >= 0 ? "+" : "-") + money(Math.abs(value));
@@ -410,13 +411,34 @@ function queueCard(id,index){
  else if(state.tutorialActive&&state.tutorialStep===1&&sequence.length>=2)state.tutorialStep=2;
  render();return true;
 }
-function removeFieldCard(index){
+function returnFieldCardToHand(index,handIndex){
  if(state.processing||state.phase!=="game")return;
  const sequence=state.playfield.filter(Boolean),id=sequence[index];
  if(!id)return;
  sequence.splice(index,1);
  state.playfield=sequence.concat(Array(4-sequence.length).fill(null));
- state.hand.unshift(id);state.selectedCardId=null;render();
+ const target=typeof handIndex==="number"?clamp(handIndex,0,state.hand.length):0;
+ state.hand.splice(target,0,id);state.selectedCardId=null;render();
+}
+function handInsertionIndex(clientX,excludedHandIndex=-1){
+ const grid=screen.querySelector(".hand-grid");
+ if(!grid)return state.hand.length;
+ const cards=Array.from(grid.querySelectorAll(".hand-card"))
+  .filter(card=>Number(card.dataset.handIndex)!==excludedHandIndex)
+  .sort((a,b)=>Number(a.dataset.handIndex)-Number(b.dataset.handIndex));
+ let index=0;
+ for(const card of cards){
+  const bounds=card.getBoundingClientRect();
+  if(clientX<bounds.left+bounds.width/2)return index;
+  index++;
+ }
+ return clamp(index,0,state.hand.length-(excludedHandIndex>=0?1:0));
+}
+function reorderHandCard(from,to){
+ if(state.processing||state.phase!=="game"||from<0||from>=state.hand.length)return;
+ const next=state.hand.slice(),[id]=next.splice(from,1),target=clamp(to,0,next.length);
+ if(target===from)return;
+ next.splice(target,0,id);state.hand=next;state.selectedCardId=null;render();
 }
 function reorderFieldCard(from,to){
  if(state.processing||state.phase!=="game")return;
@@ -623,27 +645,29 @@ function resolveCard(id,slot){
  if(count%3===0)triggerCategoryBonus(card.category);
 }
 async function resolveQueue() {
-  if(state.processing||state.phase!=="game")return;
-  state.processing=true;
-  state.phase="resolving";
-  state.resolveIndex=-1;
-  state.resolvedCount=0;
-  render();
-  for(let i=0;i<4;i++){
-    const id=state.playfield[i];
-    if(!id)continue;
-    state.resolveIndex=i;
-    render();
-    await wait(520);
-    resolveCard(id,i);
-    state.resolvedCount=i+1;
-    render();
-    await wait(330);
+ if(state.processing||state.phase!=="game")return;
+ state.processing=true;state.phase="resolving";state.resolveIndex=-1;state.resolvedCount=0;
+ resolutionCameraTarget=null;render();
+ for(let i=0;i<4;i++){
+  const id=state.playfield[i];
+  if(!id)continue;
+  state.resolveIndex=i;render();
+  focusResolutionTarget('.field-card-visual[data-field-index="'+i+'"]',"card",1.3);
+  await wait(760);
+  const before=resolutionStatSnapshot();
+  resolveCard(id,i);
+  state.resolvedCount=i+1;render();
+  const increasedStat=increasedResolutionStat(before);
+  if(increasedStat){
+   focusResolutionTarget('.stat-chip[data-stat="'+increasedStat+'"]',"stat",1.34);
+   await wait(680);
+  }else{
+   await wait(320);
   }
-  state.playfield=[null,null,null,null];
-  state.resolveIndex=-1;
-  state.processing=false;
-  finishCloseDay();
+ }
+ focusResolutionTarget(null,null,1);await wait(660);
+ state.playfield=[null,null,null,null];state.resolveIndex=-1;state.processing=false;
+ finishCloseDay();
 }
 function playCard(id) { return queueCard(id); }function triggerCategoryBonus(category) {
  if(category==="Marketing"){addStat("reach",1);state.nextRevenue+=8;}
@@ -781,20 +805,52 @@ function renderTopline() {
 }
 function renderStats() {
  return '<div class="stats-row">'+
-  '<div class="stat-chip"><span>Cash</span><strong>'+money(state.cash)+'</strong></div>'+
-  '<div class="stat-chip"><span>Reputation</span><strong>'+displayStat(state.stats.reputation)+'</strong></div>'+
-  '<div class="stat-chip"><span>Quality</span><strong>'+displayStat(state.stats.quality)+'</strong></div>'+
-  '<div class="stat-chip"><span>Reach</span><strong>'+displayStat(state.stats.reach)+'</strong></div>'+
-  '<div class="stat-chip"><span>Efficiency</span><strong>'+displayStat(state.stats.efficiency)+'</strong></div>'+
-  '<div class="stat-chip"><span>Capacity</span><strong>'+displayStat(state.stats.capacity)+'</strong></div></div>';
+  '<div class="stat-chip" data-stat="cash"><span>Cash</span><strong>'+money(state.cash)+'</strong></div>'+
+  '<div class="stat-chip" data-stat="reputation"><span>Reputation</span><strong>'+displayStat(state.stats.reputation)+'</strong></div>'+
+  '<div class="stat-chip" data-stat="quality"><span>Quality</span><strong>'+displayStat(state.stats.quality)+'</strong></div>'+
+  '<div class="stat-chip" data-stat="reach"><span>Reach</span><strong>'+displayStat(state.stats.reach)+'</strong></div>'+
+  '<div class="stat-chip" data-stat="efficiency"><span>Efficiency</span><strong>'+displayStat(state.stats.efficiency)+'</strong></div>'+
+  '<div class="stat-chip" data-stat="capacity"><span>Capacity</span><strong>'+displayStat(state.stats.capacity)+'</strong></div></div>';
 }
-function renderHandCard(id){
+function renderHandCard(id,index){
   const card=getCard(id),selected=state.selectedCardId===id,replacing=state.drawSwapPending;
   const fullTitle=card.name+". "+cardImpactText(card)+" "+(card.description||"");
-  return '<button type="button" class="business-card card-visual hand-card '+cardRarityClass(card)+' '+(selected?'selected':'')+(replacing?' replace-choice':'')+'" title="'+escapeHtml(fullTitle)+'" aria-label="'+escapeHtml(fullTitle)+'" draggable="'+(!replacing)+'" data-action="select-card" data-card="'+id+'" data-drag-kind="hand">'+
+  return '<button type="button" class="business-card card-visual hand-card '+cardRarityClass(card)+' '+(selected?'selected':'')+(replacing?' replace-choice':'')+'" title="'+escapeHtml(fullTitle)+'" aria-label="'+escapeHtml(fullTitle)+'" draggable="'+(!replacing)+'" data-action="select-card" data-card="'+id+'" data-hand-index="'+index+'" data-drag-kind="hand">'+
     renderCardFace(card,replacing?"CHOOSE TO REPLACE":"READY TO PLAY")+'</button>';
 }
-function applyHandFanLayout(){
+function captureCardLayout(selector,idAttribute,variables){
+ const layout=new Map(),seen=new Map();
+ screen.querySelectorAll(selector).forEach(card=>{
+  const id=card.getAttribute(idAttribute)||"",occurrence=seen.get(id)||0;
+  seen.set(id,occurrence+1);
+  const values={};
+  variables.forEach(variable=>values[variable]=card.style.getPropertyValue(variable));
+  layout.set(id+"#"+occurrence,values);
+ });
+ return layout;
+}
+function applyAnimatedCardLayout(card,previous,values){
+ const keys=Object.keys(values),changed=previous&&keys.some(key=>{
+  const before=parseFloat(previous[key])||0,after=parseFloat(values[key])||0;
+  return Math.abs(before-after)>1;
+ });
+ if(changed){
+  card.style.transition="none";
+  keys.forEach(key=>card.style.setProperty(key,previous[key]||values[key]));
+  card.getBoundingClientRect();
+  requestAnimationFrame(()=>{
+   if(!card.isConnected)return;
+   card.style.transition="";
+   requestAnimationFrame(()=>{
+    if(!card.isConnected)return;
+    keys.forEach(key=>card.style.setProperty(key,values[key]));
+   });
+  });
+ }else{
+  keys.forEach(key=>card.style.setProperty(key,values[key]));
+ }
+}
+function applyHandFanLayout(previousLayout){
  const grid=screen.querySelector(".hand-grid");if(!grid)return;
  const cards=Array.from(grid.querySelectorAll(".hand-card")),count=cards.length;
  if(!count){pendingVisualDeals=[];return;}
@@ -802,21 +858,27 @@ function applyHandFanLayout(){
  const cardWidth=count===1?Math.min(218,available*.62):Math.min(count<=3?190:174,Math.max(116,available/(count*.76)));
  const step=count<=1?0:Math.min(cardWidth*(count<=3?.72:.68),(available-cardWidth*.82)/(count-1));
  const pendingCounts=new Map();pendingVisualDeals.forEach(id=>pendingCounts.set(id,(pendingCounts.get(id)||0)+1));
+ const seen=new Map();
  cards.forEach((card,index)=>{
-  const offset=index-(count-1)/2;
-  card.style.setProperty("--fan-x",(offset*step).toFixed(1)+"px");
-  card.style.setProperty("--fan-y",(Math.pow(Math.abs(offset),2)*7.5).toFixed(1)+"px");
-  card.style.setProperty("--fan-rotate",(offset*5.25).toFixed(1)+"deg");
-  card.style.setProperty("--fan-scale",String(count===1?1.15:count<=3?1.06:1));
+  const offset=index-(count-1)/2,id=card.dataset.card,occurrence=seen.get(id)||0;
+  seen.set(id,occurrence+1);
+  const key=id+"#"+occurrence;
+  const values={
+   "--fan-x":(offset*step).toFixed(1)+"px",
+   "--fan-y":(Math.pow(Math.abs(offset),2)*7.5).toFixed(1)+"px",
+   "--fan-rotate":(offset*5.25).toFixed(1)+"deg",
+   "--fan-scale":String(count===1?1.15:count<=3?1.06:1),
+   "--fan-width":cardWidth.toFixed(1)+"px"
+  };
+  applyAnimatedCardLayout(card,previousLayout&&previousLayout.get(key),values);
   card.style.setProperty("--fan-z",String(100-Math.round(Math.abs(offset)*2)));
-  card.style.setProperty("--fan-width",cardWidth.toFixed(1)+"px");
-  const id=card.dataset.card,remaining=pendingCounts.get(id)||0;
+  const remaining=pendingCounts.get(id)||0;
   if(remaining>0){card.classList.add("card-dealing");card.style.setProperty("--deal-delay",(index*76)+"ms");pendingCounts.set(id,remaining-1);}
   else{card.classList.remove("card-dealing");card.style.removeProperty("--deal-delay");}
  });
  grid.style.setProperty("--fan-count",String(count));pendingVisualDeals=[];
 }
-function applyBoardFormation(){
+function applyBoardFormation(previousLayout){
  const stage=screen.querySelector(".playfield-slots");
  if(!stage)return;
  const cards=Array.from(stage.querySelectorAll(".field-card-visual"));
@@ -825,13 +887,18 @@ function applyBoardFormation(){
  const cardWidth=count?Math.min(190,Math.max(104,(available-24)/(count+(count-1)*.04))):0;
  const step=count<=1?0:Math.min(cardWidth*.9,(available-cardWidth-18)/(count-1));
  const cardHeight=count?Math.min(222,Math.max(148,(stage.clientHeight||230)-22)):0;
+ const seen=new Map();
  cards.forEach((card,index)=>{
-  const offset=index-(count-1)/2;
-  card.style.setProperty("--board-x",(offset*step).toFixed(1)+"px");
-  card.style.setProperty("--board-y",(Math.abs(offset)*8).toFixed(1)+"px");
-  card.style.setProperty("--board-rotate",(offset*2.1).toFixed(1)+"deg");
-  card.style.setProperty("--board-width",cardWidth.toFixed(1)+"px");
-  card.style.setProperty("--board-height",cardHeight.toFixed(1)+"px");
+  const offset=index-(count-1)/2,id=card.dataset.cardId||"",occurrence=seen.get(id)||0;
+  seen.set(id,occurrence+1);
+  const values={
+   "--board-x":(offset*step).toFixed(1)+"px",
+   "--board-y":(Math.abs(offset)*8).toFixed(1)+"px",
+   "--board-rotate":(offset*2.1).toFixed(1)+"deg",
+   "--board-width":cardWidth.toFixed(1)+"px",
+   "--board-height":cardHeight.toFixed(1)+"px"
+  };
+  applyAnimatedCardLayout(card,previousLayout&&previousLayout.get(id+"#"+occurrence),values);
   card.style.setProperty("--board-z",String(10+index));
  });
  stage.querySelectorAll(".field-drop-zone").forEach(zone=>{
@@ -839,6 +906,66 @@ function applyBoardFormation(){
   zone.style.setProperty("--drop-position",((slot+.5)/4*100).toFixed(2)+"%");
  });
  stage.dataset.cardCount=String(count);
+}
+function resolutionStatSnapshot(){
+ return {cash:state.cash,reputation:state.stats.reputation,quality:state.stats.quality,reach:state.stats.reach,efficiency:state.stats.efficiency,capacity:state.stats.capacity};
+}
+function increasedResolutionStat(before){
+ const increased=statKeys.map(key=>({key,delta:state.stats[key]-before[key]})).filter(item=>item.delta>0);
+ if(increased.length)return increased.sort((a,b)=>b.delta-a.delta)[0].key;
+ return state.cash>before.cash?"cash":null;
+}
+function applyResolutionCamera(animate=false){
+ const main=screen.querySelector(".game-main"),layout=screen.querySelector(".game-layout");
+ if(!main||!layout)return;
+ const setTransform=(x,y,scale)=>{
+  main.style.setProperty("--camera-x",x+"px");
+  main.style.setProperty("--camera-y",y+"px");
+  main.style.setProperty("--camera-scale",String(scale));
+ };
+ if(!resolutionCameraTarget){
+  screen.classList.remove("resolution-camera-active","resolution-camera-card","resolution-camera-stat");
+  layout.classList.remove("camera-focused","resolution-camera-card","resolution-camera-stat");
+  if(animate){
+   main.style.transition="transform .64s cubic-bezier(.2,.76,.2,1)";
+   setTransform(0,0,1);
+  }else{
+   main.style.transition="none";setTransform(0,0,1);main.getBoundingClientRect();
+   requestAnimationFrame(()=>{if(main.isConnected)main.style.transition="";});
+  }
+  return;
+ }
+ const target=screen.querySelector(resolutionCameraTarget.selector);
+ if(!target)return;
+ screen.classList.add("resolution-camera-active");
+ layout.classList.add("camera-focused");
+ screen.classList.toggle("resolution-camera-card",resolutionCameraTarget.kind==="card");
+ screen.classList.toggle("resolution-camera-stat",resolutionCameraTarget.kind==="stat");
+ layout.classList.toggle("resolution-camera-card",resolutionCameraTarget.kind==="card");
+ layout.classList.toggle("resolution-camera-stat",resolutionCameraTarget.kind==="stat");
+ const currentX=main.style.getPropertyValue("--camera-x")||"0px";
+ const currentY=main.style.getPropertyValue("--camera-y")||"0px";
+ const currentScale=main.style.getPropertyValue("--camera-scale")||"1";
+ main.style.transition="none";setTransform(0,0,1);main.getBoundingClientRect();
+ const mainRect=main.getBoundingClientRect(),targetRect=target.getBoundingClientRect(),viewRect=screen.getBoundingClientRect();
+ const scale=resolutionCameraTarget.scale||1.28;
+ const mainCenterX=mainRect.left+mainRect.width/2,mainCenterY=mainRect.top+mainRect.height/2;
+ const targetCenterX=targetRect.left+targetRect.width/2,targetCenterY=targetRect.top+targetRect.height/2;
+ const viewCenterX=viewRect.left+viewRect.width/2,viewCenterY=viewRect.top+viewRect.height/2;
+ const x=viewCenterX-(mainCenterX+(targetCenterX-mainCenterX)*scale);
+ const y=viewCenterY-(mainCenterY+(targetCenterY-mainCenterY)*scale);
+ if(animate){
+  setTransform(parseFloat(currentX)||0,parseFloat(currentY)||0,parseFloat(currentScale)||1);
+  main.getBoundingClientRect();main.style.transition="transform .64s cubic-bezier(.2,.76,.2,1)";
+  requestAnimationFrame(()=>{if(main.isConnected&&resolutionCameraTarget)setTransform(x,y,scale);});
+ }else{
+  setTransform(x,y,scale);main.getBoundingClientRect();
+  requestAnimationFrame(()=>{if(main.isConnected)main.style.transition="";});
+ }
+}
+function focusResolutionTarget(selector,kind,scale){
+ resolutionCameraTarget=selector?{selector,kind,scale}:null;
+ applyResolutionCamera(true);
 }
 function renderDeckCard(id){
   const card=getCard(id);if(!card)return "";
@@ -880,9 +1007,8 @@ function renderPlayfield(){
   const card=getCard(id);if(!card)return "";
   let status="";
   if(state.phase==="resolving"){if(index===state.resolveIndex)status="resolving";else if(index<state.resolvedCount)status="resolved";else status="waiting";}
-  return '<div class="field-slot occupied field-card-visual '+cardRarityClass(card)+' '+status+'" data-action="field-slot" data-slot="'+index+'" data-drag-kind="field" data-field-index="'+index+'" draggable="'+(!state.processing)+'" data-board-order="'+order+'">'+
+  return '<div class="field-slot occupied field-card-visual '+cardRarityClass(card)+' '+status+'" data-action="field-slot" data-slot="'+index+'" data-card-id="'+id+'" data-drag-kind="field" data-field-index="'+index+'" draggable="'+(!state.processing)+'" data-board-order="'+order+'">'+
    '<span class="slot-number">0'+(index+1)+'</span>'+
-   '<button class="slot-remove" data-action="remove-field-card" data-index="'+index+'" '+(state.processing?'disabled':'')+' aria-label="Remove '+escapeHtml(card.name)+'">×</button>'+
    renderCardFace(card,status==="resolving"?"RESOLVING":status==="resolved"?"DONE":"QUEUED")+
   '</div>';
  }).join("");
@@ -973,23 +1099,26 @@ function renderResourceBar(){
  return '<section class="resource-rail" aria-label="Business resources"><div class="resource-rail-head"><strong>Resources</strong><button data-action="toggle-resources" aria-label="Close business resources">×</button></div>'+items.map(([icon,name,value,detail])=>'<div class="resource-rail-item" title="'+escapeHtml(detail)+'"><span class="resource-rail-icon">'+icon+'</span><span>'+name+':</span><strong>'+value+'</strong><span class="resource-tooltip">'+escapeHtml(detail)+'</span></div>').join("")+'</section>';
 }
 function renderGame(){
+ const previousHandLayout=captureCardLayout(".hand-card","data-card",["--fan-x","--fan-y","--fan-rotate","--fan-scale","--fan-width"]);
+ const previousBoardLayout=captureCardLayout(".field-card-visual","data-card-id",["--board-x","--board-y","--board-rotate","--board-width","--board-height"]);
  const plannedCards=orderedFieldCards(),shownEnergy=projectedEnergyRemaining(state.playfield);
  const pips=Array.from({length:Math.max(5,Math.min(8,shownEnergy))},(_,i)=>'<span class="energy-pip '+(i<shownEnergy?'full':'')+'"></span>').join("");
  const firstTax=!state.energyTaxUsed?Math.ceil(getPressure().energyTax):0;
- const hand=state.hand.length?state.hand.map(renderHandCard).join(""):'<div class="small muted" style="padding:25px">No cards in hand.</div>';
+ const hand=state.hand.length?state.hand.map((id,index)=>renderHandCard(id,index)).join(""):'<div class="small muted" style="padding:25px">No cards in hand.</div>';
  const drawCost=state.extraDrawCount+1;
  const canDraw=state.phase==="game"&&!state.processing&&!state.tutorialActive&&activeCardCount()===5&&state.drawPile.length>0&&energyAvailableForDraw(state.playfield)>=drawCost;
  let drawButton="";
  if(state.drawSwapPending)drawButton='<span class="draw-instruction">Choose a hand card to replace</span><button class="soft-button" data-action="cancel-draw">Cancel</button>';
  else if(activeCardCount()===5&&state.drawPile.length>0)drawButton='<button class="draw-button" data-action="draw-card" '+(!canDraw?'disabled':'')+'><span>Draw</span><strong>'+drawCost+' energy</strong><small>'+state.drawPile.length+' in stockpile</small></button>';
- screen.innerHTML=renderTopline()+renderTutorial()+renderResourceBar()+'<div class="game-layout '+phaseEntryClass+'"><section class="game-main">'+
+ screen.innerHTML=renderTopline()+renderTutorial()+renderResourceBar()+'<div class="game-layout '+(state.phase==="game"?phaseEntryClass:"")+'"><section class="game-main">'+
  '<div class="panel day-panel"><div class="day-heading"><div><span class="eyebrow">'+escapeHtml(state.classDef.name)+' · DAY '+state.day+'</span></div><div class="energy-wrap"><div class="energy-number">'+shownEnergy+' ENERGY LEFT'+(firstTax?' · FIRST CARD TAX +'+firstTax:'')+'</div><div class="energy-pips">'+pips+'</div></div></div>'+renderStats()+'</div>'+
  renderPlayfield()+eventBanner()+
  '<div class="panel hand-panel"><div class="hand-title"><h3>Your hand</h3><span>'+activeCardCount()+'/5 active · '+state.deck.length+' in deck</span>'+drawButton+'</div><div class="hand-grid">'+hand+'</div></div>'+
  '</section>'+renderSidebar()+'</div>'+renderDeckViewer();
- applyHandFanLayout();
- applyBoardFormation();
+ applyHandFanLayout(previousHandLayout);
+ applyBoardFormation(previousBoardLayout);
  applyTutorialSpotlight();
+ applyResolutionCamera(false);
 }
 function renderDayResult() {
  const d=state.lastDay;
@@ -1113,7 +1242,7 @@ function render() {
   if(action==="take-starters"){if(state.starterCards.length===3&&!state.wheelRevealing)startRun();return;}
   if(action==="select-card"){if(state.phase!=="game"||state.processing)return;const id=target.dataset.card;if(state.drawSwapPending){replaceWithStockpileCard(id);return;}state.selectedCardId=state.selectedCardId===id?null:id;render();return;}
   if(action==="field-slot"||action==="field-board"){if(state.phase!=="game"||state.processing)return;if(state.selectedCardId)queueCard(state.selectedCardId,boardInsertionIndex(event.clientX));return;}
-  if(action==="remove-field-card"){removeFieldCard(Number(target.dataset.index));return;}
+  if(action==="remove-field-card"){return;}
   if(action==="choose-daily-card"){completeDailyDraft(target.dataset.card);return;}
   if(action==="skip-daily-card"){completeDailyDraft(null);return;}
   if(action==="draw-card"){drawExtraCard();return;}
@@ -1160,39 +1289,52 @@ screen.addEventListener("pointerleave",()=>{
   scene.style.setProperty(scene.classList.contains("class-parallax-root")?"--class-y":"--parallax-y","0px");
 });
 screen.addEventListener("dragstart",event=>{
-  if(state.tutorialActive&&state.tutorialStep>1)return;
-  const card=event.target.closest('[data-drag-kind="hand"],[data-drag-kind="field"]');
-  if(!card||state.processing||state.phase!=="game")return;
-  const payload=card.dataset.dragKind==="hand"?"hand:"+card.dataset.card:"field:"+card.dataset.fieldIndex;
-  event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",payload);card.classList.add("dragging");
+ if(state.tutorialActive&&state.tutorialStep>1)return;
+ const card=event.target.closest('[data-drag-kind="hand"],[data-drag-kind="field"]');
+ if(!card||state.processing||state.phase!=="game"||state.drawSwapPending)return;
+ const payload=card.dataset.dragKind==="hand"?"hand:"+card.dataset.handIndex:"field:"+card.dataset.fieldIndex;
+ event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",payload);card.classList.add("dragging");
 });
 screen.addEventListener("dragend",event=>{
  const card=event.target.closest(".business-card,.field-slot");if(card)card.classList.remove("dragging");
  screen.querySelector(".playfield-slots")?.classList.remove("board-drag-active");
+ screen.querySelector(".hand-panel")?.classList.remove("hand-drop-active");
 });
 screen.addEventListener("dragover",event=>{
  if(state.tutorialActive&&state.tutorialStep>1)return;
- const board=event.target.closest(".playfield-slots");
- if(board&&state.phase==="game"&&!state.processing){
-  event.preventDefault();
-  board.classList.add("board-drag-active");
-  if(event.dataTransfer)event.dataTransfer.dropEffect="move";
- }
+ const board=event.target.closest(".playfield-slots"),hand=event.target.closest(".hand-panel");
+ if(state.phase!=="game"||state.processing)return;
+ if(board){event.preventDefault();board.classList.add("board-drag-active");}
+ if(hand){event.preventDefault();hand.classList.add("hand-drop-active");}
+ if(event.dataTransfer)event.dataTransfer.dropEffect="move";
 });
 screen.addEventListener("dragleave",event=>{
- const board=event.target.closest(".playfield-slots");
+ const board=event.target.closest(".playfield-slots"),hand=event.target.closest(".hand-panel");
  if(board&&(!event.relatedTarget||!board.contains(event.relatedTarget)))board.classList.remove("board-drag-active");
+ if(hand&&(!event.relatedTarget||!hand.contains(event.relatedTarget)))hand.classList.remove("hand-drop-active");
 });
 screen.addEventListener("drop",event=>{
  if(state.tutorialActive&&state.tutorialStep>1)return;
- const board=event.target.closest(".playfield-slots");
- if(!board||state.phase!=="game"||state.processing)return;
- event.preventDefault();board.classList.remove("board-drag-active");
+ if(state.phase!=="game"||state.processing)return;
  const payload=event.dataTransfer.getData("text/plain");
- if(payload.startsWith("hand:"))queueCard(payload.slice(5),boardInsertionIndex(event.clientX));
- else if(payload.startsWith("field:")){
-  const from=Number(payload.slice(6));
-  reorderFieldCard(from,boardInsertionIndex(event.clientX,from));
+ const board=event.target.closest(".playfield-slots"),hand=event.target.closest(".hand-panel");
+ if(board){
+  event.preventDefault();board.classList.remove("board-drag-active");
+  if(payload.startsWith("hand:"))queueCard(state.hand[Number(payload.slice(5))],boardInsertionIndex(event.clientX));
+  else if(payload.startsWith("field:")){
+   const from=Number(payload.slice(6));
+   reorderFieldCard(from,boardInsertionIndex(event.clientX,from));
+  }
+  return;
+ }
+ if(hand){
+  event.preventDefault();hand.classList.remove("hand-drop-active");
+  if(payload.startsWith("field:")){
+   returnFieldCardToHand(Number(payload.slice(6)),handInsertionIndex(event.clientX));
+  }else if(payload.startsWith("hand:")){
+   const from=Number(payload.slice(5));
+   reorderHandCard(from,handInsertionIndex(event.clientX,from));
+  }
  }
 });
 window.addEventListener("resize",()=>{if(state.tutorialActive)applyTutorialSpotlight();applyHandFanLayout();});
