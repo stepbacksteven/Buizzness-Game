@@ -793,12 +793,14 @@ function applyBoardFormation(){
  const available=Math.max(280,stage.clientWidth||stage.getBoundingClientRect().width||680);
  const cardWidth=count?Math.min(190,Math.max(104,(available-24)/(count+(count-1)*.04))):0;
  const step=count<=1?0:Math.min(cardWidth*.9,(available-cardWidth-18)/(count-1));
+ const cardHeight=count?Math.min(222,Math.max(148,(stage.clientHeight||230)-22)):0;
  cards.forEach((card,index)=>{
   const offset=index-(count-1)/2;
   card.style.setProperty("--board-x",(offset*step).toFixed(1)+"px");
   card.style.setProperty("--board-y",(Math.abs(offset)*8).toFixed(1)+"px");
   card.style.setProperty("--board-rotate",(offset*2.1).toFixed(1)+"deg");
   card.style.setProperty("--board-width",cardWidth.toFixed(1)+"px");
+  card.style.setProperty("--board-height",cardHeight.toFixed(1)+"px");
   card.style.setProperty("--board-z",String(10+index));
  });
  stage.querySelectorAll(".field-drop-zone").forEach(zone=>{
@@ -996,7 +998,7 @@ function renderWeekResult() {
    '<div class="week-detail-row"><span>Revenue earned</span><strong>'+money(state.weekRevenue)+'</strong></div><div class="week-detail-row"><span>Operating costs</span><strong>'+money(state.weekExpenses)+'</strong></div><div class="week-detail-row"><span>Card and event cash</span><strong>'+signedMoney(state.weekCardCash)+'</strong></div><div class="week-detail-row"><span>Cash at close</span><strong>'+money(state.cash)+'</strong></div></section>'+
    '<section class="week-detail-panel"><div class="report-section-heading"><span>RIVAL PROFILE</span><small>FINAL STATS</small></div><div class="week-detail-row"><span>Reputation</span><strong>'+displayStat(state.rival.stats.reputation)+'</strong></div><div class="week-detail-row"><span>Quality</span><strong>'+displayStat(state.rival.stats.quality)+'</strong></div><div class="week-detail-row"><span>Reach</span><strong>'+displayStat(state.rival.stats.reach)+'</strong></div><div class="week-detail-row"><span>Cash at close</span><strong>'+money(state.rival.cash)+'</strong></div></section></div>'+
   renderStatBattle()+'<section class="report-ledger"><div class="report-section-heading"><span>COMPANY VALUE THROUGH THE WEEK</span><small>DAILY CLOSE</small></div><div class="report-ledger-track">'+ledger+'</div></section>'+
-  '<div class="report-footer"><span class="report-footnote">'+(won?(state.isFinalBoss?"THE FINAL RESULT IS DECIDED.":"YOUR NEXT ADVANTAGE AWAITS."):"EVERY RUN STARTS FRESH.")+'</span><button class="report-continue-button" data-action="'+(won?"week-continue":"restart")+'">'+actionLabel+' <b>↗</b></button></div></div>';
+  '<div class="report-footer"><span class="report-footnote">'+(won?(state.isFinalBoss?"THE FINAL RESULT IS DECIDED.":"YOUR NEXT ADVANTAGE AWAITS."):"EVERY RUN STARTS FRESH.")+'</span><button class="report-continue-button" data-action="'+(!won?"restart":state.isFinalBoss?"week-continue":"see-passive")+'">'+actionLabel+' <b>↗</b></button></div></div>';
  animateStatBattle();
 }
 function renderPassiveReward(){
@@ -1067,6 +1069,7 @@ function render() {
   if(action==="end-day"){closeDay();return;}
   if(action==="next-day"){advanceDay();return;}
   if(action==="week-continue"){if(state.phase==="weekResult")continueWeek();return;}
+  if(action==="see-passive"){if(state.phase==="weekResult"&&state.weekWon&&!state.isFinalBoss)continueWeek();return;}
   if(action==="passive-continue"){if(state.phase==="passiveReward")takePassiveReward();return;}
   if(action==="start-final"){setupFinalBoss();return;}
   if(action==="endless"){startEndless();return;}
