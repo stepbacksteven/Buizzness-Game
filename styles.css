@@ -2058,3 +2058,27 @@ body:has(.tutorial-shield) .tutorial-spotlight-hand .hand-panel,
 body:has(.tutorial-shield) .tutorial-spotlight-hand .playfield-panel,
 body:has(.tutorial-shield) .tutorial-spotlight-board .hand-panel,
 body:has(.tutorial-shield) .tutorial-spotlight-board .playfield-panel{z-index:82!important;}
+
+/* Hand and board drag targets stay calm until a card is dragged over them. */
+body:has(.game-layout) .hand-panel,
+body:has(.game-layout) .playfield-slots{transition:border-color .22s ease,box-shadow .22s ease,background .22s ease;}
+body:has(.game-layout) .hand-panel.hand-drop-active{border-color:#e8c47f;box-shadow:0 0 0 2px rgba(232,196,127,.24),0 10px 26px rgba(0,0,0,.25);}
+body:has(.game-layout) .hand-grid .hand-card.dragging,
+body:has(.game-layout) .field-card-visual.dragging{opacity:.34;filter:saturate(.55);}
+body:has(.game-layout) .field-card-visual.resolving{animation:none!important;transform:translate3d(calc(-50% + var(--board-x,0px)),calc(-50% + var(--board-y,0px)),0) rotate(var(--board-rotate,0deg)) scale(1.035);border-color:#edc77f;box-shadow:0 0 0 3px rgba(233,195,121,.32),0 0 28px rgba(236,196,122,.38);}
+body:has(.game-layout) .field-card-visual .slot-remove{display:none!important;}
+body:has(.game-layout.camera-focused) .game-main{position:relative;z-index:96;overflow:visible;transform:translate3d(var(--camera-x,0px),var(--camera-y,0px),0) scale(var(--camera-scale,1));transform-origin:50% 50%;transition:transform .64s cubic-bezier(.2,.76,.2,1);will-change:transform;}
+body:has(.game-layout.camera-focused){isolation:isolate;}
+body:has(.game-layout.camera-focused) .game-layout{position:relative;z-index:90;overflow:visible;}
+body:has(.game-layout.camera-focused) .sidebar,
+body:has(.game-layout.camera-focused) .hand-panel,
+body:has(.game-layout.camera-focused) .resource-rail,
+body:has(.game-layout.camera-focused) .resource-reopen,
+body:has(.game-layout.camera-focused) .event-banner{opacity:0;pointer-events:none;transition:opacity .25s ease;}
+body:has(.game-layout.camera-focused.resolution-camera-card) .day-panel{opacity:.14;transition:opacity .25s ease;}
+body:has(.game-layout.camera-focused.resolution-camera-stat) .playfield-panel{opacity:.14;transition:opacity .25s ease;}
+@media(prefers-reduced-motion:reduce){
+ body:has(.game-layout) .hand-panel,
+ body:has(.game-layout) .playfield-slots,
+ body:has(.game-layout.camera-focused) .game-main{transition:none!important;}
+}
