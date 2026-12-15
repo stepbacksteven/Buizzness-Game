@@ -2366,3 +2366,217 @@ body:has(.game-layout) .playfield-slots{--board-height:clamp(138px, 27dvh, 210px
  }
  body:has(.game-layout) .playfield-slots{--board-height:clamp(112px, 23dvh, 168px);}
 }
+
+
+/* Chromebook viewport fit. Keep the application inside the visible browser area. */
+body:has(.game-layout),
+body:has(.result-screen){
+ height:100%;
+ min-height:0;
+ overflow:hidden;
+}
+body:has(.game-layout) .app-shell,
+body:has(.result-screen) .app-shell{
+ width:100%;
+ height:100vh;
+ height:100dvh;
+ min-height:0;
+ max-height:100dvh;
+ margin:0 auto;
+ overflow:hidden;
+}
+body:has(.game-layout) .topbar,
+body:has(.result-screen) .topbar{
+ flex:0 0 clamp(36px,5dvh,58px);
+ height:clamp(36px,5dvh,58px);
+ min-height:0;
+ padding:0 clamp(10px,2vw,24px);
+}
+body:has(.game-layout) .footer-note,
+body:has(.result-screen) .footer-note{
+ flex:0 0 18px;
+ height:18px;
+ min-height:0;
+ font-size:8px;
+}
+body:has(.game-layout) .screen,
+body:has(.result-screen) .screen{
+ flex:1 1 0;
+ min-height:0;
+ height:0;
+ max-height:none;
+ box-sizing:border-box;
+ overflow:hidden;
+}
+body:has(.game-layout) .screen{
+ display:flex;
+ flex-direction:column;
+ gap:clamp(3px,.55dvh,7px);
+ padding:clamp(3px,.55dvh,7px) clamp(5px,.8vw,12px);
+}
+body:has(.game-layout) .game-topline{flex:0 0 auto;margin:0;min-height:16px;}
+body:has(.game-layout) .tutorial-panel{flex:0 0 auto;margin:0;padding:clamp(4px,.65dvh,8px) 10px;}
+body:has(.game-layout) .resource-bar,
+body:has(.game-layout) .resource-rail,
+body:has(.game-layout) .resource-reopen{flex-shrink:0;}
+body:has(.game-layout) .game-layout{
+ flex:1 1 0;
+ min-height:0;
+ height:auto;
+ max-height:100%;
+ margin:0 0 0 clamp(86px,8vw,112px);
+ grid-template-columns:minmax(0,1fr) clamp(150px,17vw,220px);
+ gap:clamp(5px,.65vw,9px);
+ align-items:stretch;
+}
+body:has(.game-layout) .game-main{
+ display:flex;
+ flex-direction:column;
+ min-height:0;
+ height:100%;
+ gap:clamp(3px,.5dvh,6px);
+}
+body:has(.game-layout) .day-panel{
+ flex:0 0 auto;
+ margin:0;
+ padding:clamp(5px,.75dvh,9px) clamp(7px,.8vw,12px);
+}
+body:has(.game-layout) .day-heading h2{font-size:clamp(14px,2dvh,21px);}
+body:has(.game-layout) .stats-row{margin-top:clamp(4px,.7dvh,8px);gap:5px;}
+body:has(.game-layout) .stat-chip{padding:clamp(3px,.55dvh,6px) 6px;}
+body:has(.game-layout) .stat-chip strong{font-size:clamp(11px,1.7dvh,15px);}
+body:has(.game-layout) .playfield-panel{
+ flex:1 1 0;
+ min-height:0;
+ margin:0;
+ padding:clamp(4px,.65dvh,8px);
+ overflow:hidden;
+}
+body:has(.game-layout) .playfield-slots{
+ height:auto;
+ min-height:0;
+ flex:1 1 0;
+}
+body:has(.game-layout) .hand-panel{
+ flex:0 0 clamp(150px,25dvh,205px);
+ min-height:0;
+ height:auto;
+ margin:0;
+ padding:clamp(5px,.7dvh,8px);
+ overflow:hidden;
+}
+body:has(.game-layout) .hand-title{margin:0 0 4px;}
+body:has(.game-layout) .hand-grid{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:clamp(4px,.55vw,8px);
+ min-height:0;
+ height:auto;
+ flex:1 1 0;
+ overflow:hidden;
+}
+body:has(.game-layout) .hand-grid .hand-card{
+ flex:0 1 auto;
+ width:clamp(88px,10.5vw,132px)!important;
+ height:clamp(118px,21dvh,166px)!important;
+ min-height:0;
+ max-height:100%;
+ aspect-ratio: .72;
+ padding:clamp(4px,.5vw,7px);
+ border-radius:clamp(9px,1vw,15px);
+}
+body:has(.game-layout) .hand-card .card-art{
+ flex:0 0 clamp(22px,4.5dvh,38px);
+ height:clamp(22px,4.5dvh,38px);
+ margin-bottom:3px;
+}
+body:has(.game-layout) .hand-card .card-top{margin-bottom:4px;}
+body:has(.game-layout) .hand-card .card-symbol{width:24px;height:24px;margin-bottom:4px;}
+body:has(.game-layout) .hand-card h4{font-size:clamp(8px,1.35dvh,11px);margin-bottom:3px;}
+body:has(.game-layout) .hand-card .card-impact{font-size:clamp(7px,1.2dvh,9px);}
+body:has(.game-layout) .hand-card .card-description{font-size:clamp(7px,1.1dvh,8px);line-height:1.2;}
+body:has(.game-layout) .hand-card .card-bottom{margin-top:auto;padding-top:4px;}
+body:has(.game-layout) .sidebar{
+ min-height:0;
+ height:100%;
+ overflow:hidden;
+ gap:clamp(4px,.6dvh,8px);
+ position:static;
+}
+body:has(.game-layout) .sidebar>.panel{padding:clamp(6px,.75dvh,10px);}
+body:has(.game-layout) .field-card-visual{
+ height:clamp(112px,20dvh,165px);
+ max-height:clamp(112px,20dvh,165px);
+ width:var(--board-width,clamp(82px,10vw,130px));
+ border-radius:clamp(9px,1vw,15px);
+}
+body:has(.game-layout) .playfield-slots{--board-height:clamp(112px,20dvh,165px);}
+body:has(.game-layout) .field-card-visual .card-art{height:clamp(20px,4dvh,34px);}
+body:has(.game-layout) .field-card-visual .card-description{font-size:clamp(7px,1.05dvh,8px);line-height:1.2;}
+
+/* The daily report uses the space between the fixed header and footer. */
+body:has(.result-screen) .screen{
+ display:flex;
+ align-items:stretch;
+ justify-content:center;
+ padding:clamp(5px,.8dvh,10px) clamp(8px,2vw,24px);
+}
+body:has(.result-screen) .result-screen{
+ display:flex;
+ flex-direction:column;
+ width:min(1120px,100%);
+ height:100%;
+ min-height:0;
+ margin:0 auto;
+ padding:0;
+ overflow:hidden;
+}
+body:has(.result-screen) .report-header{flex:0 0 auto;padding-bottom:clamp(4px,.7dvh,8px);}
+body:has(.result-screen) .report-hero{flex:0 0 auto;padding:clamp(7px,1.2dvh,14px) 0;}
+body:has(.result-screen) .report-hero h1{font-size:clamp(22px,3.2dvh,34px);margin:5px 0;}
+body:has(.result-screen) .report-hero p{font-size:clamp(9px,1.45dvh,12px);}
+body:has(.result-screen) .report-profit{padding:clamp(7px,1dvh,12px);}
+body:has(.result-screen) .report-profit strong{font-size:clamp(17px,2.5dvh,23px);}
+body:has(.result-screen) .report-metrics-grid{flex:0 0 auto;gap:clamp(4px,.6vw,8px);}
+body:has(.result-screen) .report-metric{padding:clamp(6px,.9dvh,10px);}
+body:has(.result-screen) .report-duel-grid{flex:0 0 auto;margin-top:clamp(5px,.8dvh,9px);gap:clamp(5px,.7vw,9px);}
+body:has(.result-screen) .report-company-card{padding:clamp(7px,1dvh,11px) clamp(9px,1vw,14px);}
+body:has(.result-screen) .report-company-name{margin-top:5px;font-size:clamp(13px,2dvh,17px);}
+body:has(.result-screen) .report-card-total{margin-top:5px;font-size:clamp(17px,2.5dvh,22px);}
+body:has(.result-screen) .report-rival-move{margin-top:4px;font-size:9px;}
+body:has(.result-screen) .report-ledger{flex:0 0 auto;margin-top:clamp(5px,.8dvh,9px);padding:clamp(6px,.8dvh,9px);}
+body:has(.result-screen) .report-section-heading{margin-bottom:5px;}
+body:has(.result-screen) .report-ledger-track{padding-bottom:3px;}
+body:has(.result-screen) .report-footer{
+ flex:0 0 auto;
+ margin-top:auto;
+ padding-top:clamp(5px,.8dvh,9px);
+ gap:10px;
+}
+body:has(.result-screen) .report-continue-button{
+ min-width:clamp(170px,22vw,230px);
+ padding:clamp(9px,1.2dvh,12px) 14px;
+}
+
+/* Narrow Chromebook windows retain the full card shape and readable controls. */
+@media (min-width:761px) and (max-width:1100px){
+ body:has(.game-layout) .game-layout{margin-left:88px;grid-template-columns:minmax(0,1fr) 150px;gap:5px;}
+ body:has(.game-layout) .resource-rail,
+ body:has(.game-layout) .resource-reopen{width:76px;left:5px;padding:5px;}
+ body:has(.game-layout) .hand-grid .hand-card{width:clamp(82px,9.2vw,106px)!important;height:clamp(112px,19dvh,148px)!important;}
+ body:has(.game-layout) .sidebar .rival-card{padding:6px;}
+ body:has(.game-layout) .sidebar .rival-card p{font-size:8px;}
+}
+@media (max-height:700px){
+ body:has(.game-layout) .hand-panel{flex-basis:clamp(128px,24dvh,168px);}
+ body:has(.game-layout) .hand-grid .hand-card{height:clamp(104px,20dvh,140px)!important;width:clamp(76px,9vw,112px)!important;}
+ body:has(.game-layout) .field-card-visual{height:clamp(96px,18dvh,130px);max-height:clamp(96px,18dvh,130px);}
+ body:has(.game-layout) .playfield-slots{--board-height:clamp(96px,18dvh,130px);}
+ body:has(.result-screen) .report-hero{padding:5px 0;}
+ body:has(.result-screen) .report-hero h1{font-size:22px;}
+ body:has(.result-screen) .report-metric{padding:5px;}
+ body:has(.result-screen) .report-company-card{padding:6px 8px;}
+ body:has(.result-screen) .report-ledger{margin-top:4px;padding:5px;}
+ body:has(.result-screen) .report-footer{padding-top:4px;}
+}
